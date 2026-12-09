@@ -223,7 +223,27 @@ function checkRuntimeAlarms(log) {
   pass(name, "無");
 }
 
-/** 7) 最新 release 的資產完整性。來源：CI 把安裝檔掛到舊版的 release 上（2026-11-07） */
+/**
+ * 7) 麥克風有沒有真的收到聲音。
+ * 來源：2026-12-09 的無聲失敗——Razer 的 USB 掉了，聲聲慢默默退回主機板空的
+ * 3.5mm 孔，錄到的只有底噪（-40 dBFS），後端 VAD 回空字串，前端一行 console.log
+ * 就 return。三次錄音橫跨 8 小時全部落空，最後是人去翻 log 才找出來。
+ * v1.0.40 起這種事會在 log 裡留下 kind 與 dBFS，所以這裡數得出來。
+ */
+function checkSilentInput(log) {
+  const name = "麥克風真的有收到聲音";
+  const starts = count(log, "開始錄音");
+  const silent = count(log, "silent-input");
+  if (!starts) return skip(name, "期間沒有錄音");
+  // ⚠️ 這裡刻意不說「都有收到訊號」。記號是 v1.0.40 才開始寫的，更早的紀錄裡
+  // 沒有音量判定，說成綠燈就是假綠燈——沒有紀錄 ≠ 當時沒發生。
+  if (!silent) return pass(name, `${starts} 次錄音沒有無訊號紀錄（v1.0.40 起才記錄）`);
+  return fail(name,
+    `${starts} 次錄音裡有 ${silent} 次「麥克風沒收到聲音」（整段只有底噪）`,
+    "麥克風可能沒插好、被系統靜音，或設定裡選的那支已經不在了（看同期的『指定的麥克風不可用』）");
+}
+
+/** 8) 最新 release 的資產完整性。來源：CI 把安裝檔掛到舊版的 release 上（2026-11-07） */
 function checkRelease() {
   const name = "最新 release 的安裝檔齊全";
   const EXPECT = ["SpeakSlow-Setup.exe", "SpeakSlow-Setup-lite.exe", "SpeakSlow-arm64.dmg",
@@ -265,6 +285,7 @@ checkClipboardAccounting(log);
 checkRecordingPairing(log);
 checkMicFallback(log);
 checkRuntimeAlarms(log);
+checkSilentInput(log);
 checkRelease();
 
 const span = ALL ? "全部歷史" : "最近 7 天";

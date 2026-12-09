@@ -36,6 +36,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.on("mic-level", handler);
     return () => ipcRenderer.removeListener("mic-level", handler);
   },
+  // 借錄音膠囊閃一句話（口述時主面板隱藏，toast 看不到，只有膠囊看得見）
+  flashIndicator: (message, ms) => ipcRenderer.send("flash-indicator", { message, ms }),
   // 短暫提示：借錄音膠囊閃一句話（連按兩下切換剪貼簿時用），message 為 null 代表收掉
   onIndicatorToast: (callback) => {
     const handler = (_event, data) => callback(data);

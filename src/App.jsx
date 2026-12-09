@@ -609,7 +609,8 @@ export default function App() {
     startRecording: startRecordingNormal,
     stopRecording: stopRecordingNormal,
     cancelRecording: cancelRecordingNormal,
-    error: recordingErrorNormal
+    error: recordingErrorNormal,
+    notice: recordingNotice
   } = useRecording(modelStatus); // 共用 App 的 modelStatus 實例（避免雙重輪詢）
 
   // 串流錄音模式
@@ -1341,6 +1342,17 @@ export default function App() {
       showNotification('error', textProcessingError);
     }
   }, [textProcessingError]);
+
+  // 無聲失敗的提示（麥克風退回預設、整段只有底噪…）。這些不是錯誤：流程每一層
+  // 都「成功」了，只是結果不是使用者要的，所以以前完全沒有出口。
+  // ⚠️ 口述時主面板是隱藏的 → toast 等於沒有，一定要另外借錄音膠囊閃一次。
+  useEffect(() => {
+    if (!recordingNotice) return;
+    showNotification(recordingNotice.level, recordingNotice.message);
+    if (typelessMode && recordingNotice.short) {
+      try { window.electronAPI?.flashIndicator?.(recordingNotice.short); } catch (e) { /* ignore */ }
+    }
+  }, [recordingNotice, typelessMode, showNotification]);
 
   // 确定当前麦克风状态
   const getMicState = () => {

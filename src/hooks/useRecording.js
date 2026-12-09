@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { checkRecordingSanity } from "../utils/recordingSanity.mjs";
+import { classifyEmptyTranscription } from "../utils/micSignal.mjs";
 import { convertText, useTranslation } from '../i18n';
 
 /**
@@ -15,6 +16,10 @@ export const useRecording = (modelStatus) => {
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [error, setError] = useState(null);
   const [audioData, setAudioData] = useState(null);
+  // 無聲失敗的提示（不是錯誤：錄音照跑，只是結果不是使用者要的）。
+  // 帶 short 是因為口述時唯一看得見的地方是 240px 的錄音藥丸，長句會被切掉。
+  const [notice, setNotice] = useState(null);
+  const noticeSeqRef = useRef(0);
 
   const streamRef = useRef(null);
   const audioContextRef = useRef(null);
@@ -26,6 +31,9 @@ export const useRecording = (modelStatus) => {
   const sessionRef = useRef(0); // 錄音代號：防止「停止後才完成的啟動」留下孤兒音訊節點
   const recordStartedAtRef = useRef(0); // 錄音開始的牆上時鐘（用來驗證音訊長度）
   const micExactFailedRef = useRef(false); // 指定的麥克風失效過 → 這個 session 不再試 exact
+  // 這次錄音整段的峰值。空結果時靠它分辨「麥克風沒收到聲音」與「你沒講話」。
+  // null = 還沒量到（絕不能用 0 當初始值，0 是「量到了，而且全靜音」的意思）。
+  const sessionPeakRef = useRef(null);
 
   // 添加防重复处理机制
   const processingRef = useRef({ isProcessingAudio: false, lastProcessTime: 0 });
@@ -125,11 +133,20 @@ export const useRecording = (modelStatus) => {
     pcmBufferRef.current = [];
   }, [stopPrecogTimer]);
 
+  // 發一則使用者看得見的提示。每次都是新物件（含遞增序號），所以同樣的訊息
+  // 連續發兩次，呼叫端的 useEffect 也會再觸發一次 —— 麥克風壞掉的時候，第二次
+  // 錄音一樣要講，不能因為「訊息沒變」就安靜下來。
+  const emitNotice = useCallback((level, message, short) => {
+    noticeSeqRef.current += 1;
+    setNotice({ seq: noticeSeqRef.current, level, message, short });
+  }, []);
+
   // 开始录音（使用 ScriptProcessor 直接錄製 PCM，避免 webm 解碼問題）
   const startRecording = useCallback(async () => {
     // 本次啟動的代號；期間只要有人 cleanup / 再按一次錄音，這個就不再是最新的
     const mySession = ++sessionRef.current;
     recordStartedAtRef.current = Date.now();
+    sessionPeakRef.current = null; // 新的一次錄音，峰值重新量
     // 已經建出來但還沒交給 ref 的資源，放棄時要自己收掉
     let localStream = null;
     let localContext = null;
@@ -217,6 +234,11 @@ export const useRecording = (modelStatus) => {
       streamRef.current = stream;
       pcmBufferRef.current = [];
 
+      // 使用者選的那支麥克風沒有被採用（這次失敗，或這個 session 之前就失敗過
+      // 所以直接跳過 exact）。只要還是這個狀態，每次錄音都要講一次 —— 不然使用者
+      // 只會在第一次得到提示，之後永遠在用一支他沒選過的裝置而不知道。
+      const micFellBack = Boolean(savedMicId) && micExactFailedRef.current;
+
       // 記錄實際使用的麥克風裝置（協助確認收音來源）
       try {
         const micTrack = stream.getAudioTracks()[0];
@@ -238,6 +260,16 @@ export const useRecording = (modelStatus) => {
           `AGC=${micSettings.autoGainControl} EC=${micSettings.echoCancellation}`;
         if (window.electronAPI?.log) window.electronAPI.log('info', msg);
         console.log(msg);
+
+        // 退回預設裝置要讓人看見。帶上實際裝置名，否則使用者無法判斷那是不是
+        // 他要的那支（2026-12-09：退到主機板空的 3.5mm 孔，錄到的只有底噪）。
+        if (micFellBack) {
+          emitNotice(
+            'warning',
+            t('notifications.micFellBack', { device: label || t('notifications.micUnknownDevice') }),
+            t('panel.micFellBackShort')
+          );
+        }
       } catch (logErr) {
         // 記錄失敗不影響錄音
       }
@@ -272,17 +304,25 @@ export const useRecording = (modelStatus) => {
 
         // 即時音量：讓使用者看得到收音大小，不必猜「要離麥克風多近、要多大聲」。
         // 用 RMS 當音量、峰值判爆音（削波）——跟設定頁的麥克風測試條同一套算法。
+        //
+        // 這個迴圈故意放在節流外面：整段峰值（sessionPeakRef）是空結果時判斷
+        // 「麥克風沒收到聲音」的依據，漏算的 buffer 剛好是人聲所在時就會誤判成
+        // 硬體沒收音。4096 點一輪、每 ~85ms 一次，成本可以忽略。
+        let sum = 0;
+        let peak = 0;
+        for (let i = 0; i < inputData.length; i++) {
+          const v = inputData[i];
+          sum += v * v;
+          const abs = v < 0 ? -v : v;
+          if (abs > peak) peak = abs;
+        }
+        if (sessionPeakRef.current === null || peak > sessionPeakRef.current) {
+          sessionPeakRef.current = peak;
+        }
+
         const now = Date.now();
         if (now - lastLevelSent >= 80) {
           lastLevelSent = now;
-          let sum = 0;
-          let peak = 0;
-          for (let i = 0; i < inputData.length; i++) {
-            const v = inputData[i];
-            sum += v * v;
-            const abs = v < 0 ? -v : v;
-            if (abs > peak) peak = abs;
-          }
           const rms = Math.sqrt(sum / inputData.length);
           try {
             window.electronAPI?.sendMicLevel?.({
@@ -353,7 +393,7 @@ export const useRecording = (modelStatus) => {
       setIsRecording(false);
       cleanup();
     }
-  }, [modelStatus.isReady, modelStatus.isLoading, modelStatus.error, cleanup, t]);
+  }, [modelStatus.isReady, modelStatus.isLoading, modelStatus.error, cleanup, emitNotice, t]);
 
   // 停止录音
   const stopRecording = useCallback(async () => {
@@ -459,9 +499,24 @@ export const useRecording = (modelStatus) => {
         if (transcriptionResult.success) {
           let raw_text = transcriptionResult.text;
 
-          // 防幻聽第二道防線：空結果（純靜音/噪音）不貼上、不存檔、不跑 AI
+          // 防幻聽第二道防線：空結果（純靜音/噪音）不貼上、不存檔、不跑 AI。
+          //
+          // ⛔ 這裡以前是 console.log 一行就 return —— 完全安靜。2026-12-09 麥克風
+          // 的 USB 掉了，三次錄音橫跨 8 小時全部落空，使用者只知道「講完沒出字」。
+          // 不貼上是對的，但一定要講出來，而且要講清楚是哪一種：
+          // 整段峰值過低＝麥克風根本沒收到聲音（可行動）；有音量才是沒聽到語音。
           if (!raw_text || !raw_text.trim()) {
-            console.log('未偵測到語音，跳過貼上與儲存');
+            const judgement = classifyEmptyTranscription(sessionPeakRef.current);
+            const dbfsText = Number.isFinite(judgement.dbfs)
+              ? `${judgement.dbfs.toFixed(1)} dBFS`
+              : '無訊號';
+            if (window.electronAPI?.log) {
+              window.electronAPI.log(
+                'warn',
+                `未偵測到語音，跳過貼上與儲存（${judgement.kind}，整段峰值 ${dbfsText}）`
+              );
+            }
+            emitNotice('warning', t(judgement.messageKey), t(judgement.shortKey));
             processingRef.current.isProcessingAudio = false;
             return;
           }
@@ -604,7 +659,7 @@ export const useRecording = (modelStatus) => {
     } finally {
       processingRef.current.isProcessingAudio = false;
     }
-  }, [t]);
+  }, [emitNotice, t]);
 
   // PCM 數據直接轉 WAV（帶重採樣）- 不需要 decodeAudioData
   const pcmToWav = (pcmData, sourceSampleRate, targetSampleRate) => {
@@ -698,6 +753,7 @@ export const useRecording = (modelStatus) => {
     isProcessing,
     isOptimizing,
     error,
+    notice,
     audioData,
     startRecording,
     stopRecording,

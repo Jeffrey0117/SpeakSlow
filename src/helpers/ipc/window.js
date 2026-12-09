@@ -207,6 +207,21 @@ module.exports = function register(ctx) {
     }
   });
 
+  // 借錄音膠囊閃一句話。口述（TypeLess）時主面板是隱藏的，sonner toast 等於沒有，
+  // 膠囊是畫面上唯一看得見的東西 —— 麥克風沒收到聲音這種事只能從這裡講。
+  // 膠囊 240px 固定寬且 nowrap，呼叫端要傳短句（≤ 12 個中文字）。
+  ipcMain.on("flash-indicator", (event, payload) => {
+    const message = payload && typeof payload.message === "string" ? payload.message : "";
+    if (!message) return;
+    const ms = Number(payload?.ms);
+    try {
+      ctx.windowManager?.flashTypelessIndicator(
+        message,
+        Number.isFinite(ms) && ms > 0 ? ms : 2200
+      );
+    } catch (e) { /* 提示失敗不影響主流程 */ }
+  });
+
   // 使用統計：登入 / 登出 / 立刻上傳一次 / 查狀態
   ipcMain.handle("stats-login", async () => {
     try {
