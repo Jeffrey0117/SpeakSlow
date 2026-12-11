@@ -9,6 +9,8 @@ Sherpa-ONNX ASR 服務器
 import sys
 import json
 import os
+import platform
+import subprocess
 import logging
 import traceback
 import signal
@@ -274,9 +276,9 @@ class SherpaServer:
         self.streaming_vad_skipped = 0  # 跳過的 chunk 數
         self.streaming_vad_total = 0  # 總 chunk 數
 
-        # 動態執行緒數：根據 CPU 核心數調整，最多 8 執行緒
-        self.num_threads = min(os.cpu_count() or 4, 8)
-        logger.info(f"動態執行緒數: {self.num_threads} (CPU 核心: {os.cpu_count()})")
+        # 動態執行緒數：Apple Silicon 對齊 P-Core（避免溢流 E-Core 拖慢），其他平台上限 8，可用 SHERPA_NUM_THREADS 覆寫
+        self.num_threads = self._detect_optimal_threads()
+        logger.info(f"動態執行緒數: {self.num_threads} (CPU 核心: {os.cpu_count()}, arch: {platform.machine()})")
 
         # 推論提供者 (provider)：cpu / cuda / directml 等
         # 透過環境變數 SHERPA_PROVIDER 控制，預設 cpu。
@@ -291,6 +293,41 @@ class SherpaServer:
 
         signal.signal(signal.SIGTERM, self._signal_handler)
         signal.signal(signal.SIGINT, self._signal_handler)
+
+    @staticmethod
+    def _detect_optimal_threads():
+        """偵測最佳推論執行緒數。
+        - 優先讀取環境變數 SHERPA_NUM_THREADS（正整數）
+        - Apple Silicon (Darwin arm64) 讀取效能核心數 hw.perflevel0.physicalcpu（fallback 4），避免溢流至 E-Core 拖慢 ONNX 解碼
+        - 其他平台沿用 min(os.cpu_count() or 4, 8)
+        """
+        env_val = os.environ.get("SHERPA_NUM_THREADS", "").strip()
+        if env_val:
+            try:
+                parsed = int(env_val)
+                if parsed >= 1:
+                    return min(parsed, 16)
+                logger.warning("無效的 SHERPA_NUM_THREADS=%r（需 >= 1），改用自動偵測", env_val)
+            except ValueError:
+                logger.warning("無效的 SHERPA_NUM_THREADS=%r，改用自動偵測", env_val)
+
+        if platform.system() == "Darwin" and platform.machine() == "arm64":
+            try:
+                sysctl_bin = "/usr/sbin/sysctl" if os.path.exists("/usr/sbin/sysctl") else "sysctl"
+                out = subprocess.check_output(
+                    [sysctl_bin, "-n", "hw.perflevel0.physicalcpu"],
+                    text=True,
+                    stderr=subprocess.DEVNULL,
+                    timeout=1,
+                ).strip()
+                p_cores = int(out)
+                if p_cores >= 1:
+                    return min(p_cores, 8)
+            except Exception as e:
+                logger.debug(f"無法讀取 Apple Silicon P-Core 數 ({e})，fallback 4")
+            return 4
+
+        return min(os.cpu_count() or 4, 8)
 
     @staticmethod
     def _to_ascii_path(p):

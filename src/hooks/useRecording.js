@@ -521,9 +521,12 @@ export const useRecording = (modelStatus) => {
             return;
           }
 
-          // 依介面語言做簡繁轉換（zh-CN → 簡體，zh-TW → 繁體）
-          const targetLang = await window.electronAPI.getSetting('language', 'zh-TW');
-          const shouldConvert = await window.electronAPI.getSetting('convert_transcription', true);
+          // 並行讀取設定，避免串行 IPC 往返多等一輪
+          const [targetLang, shouldConvert, useAI] = await Promise.all([
+            window.electronAPI.getSetting('language', 'zh-TW'),
+            window.electronAPI.getSetting('convert_transcription', true),
+            window.electronAPI.getSetting('enable_ai_optimization', false),
+          ]);
 
           if (shouldConvert && (targetLang === 'zh-TW' || targetLang === 'zh-CN')) {
             raw_text = convertText(raw_text, targetLang);
@@ -556,13 +559,10 @@ export const useRecording = (modelStatus) => {
             window.onTranscriptionComplete({ ...transcriptionResult, text: raw_text, enhanced_by_ai: false });
           }
 
-          // 异步处理AI优化和保存（只保存一次）
+          // 立即處理 AI 優化與貼上（移除無意義的 100ms setTimeout，並讓存庫與貼上解耦並行）
           setIsOptimizing(true);
-          setTimeout(async () => {
+          (async () => {
             try {
-              // 从设置中读取是否启用AI优化（默认关闭）
-              const useAI = await window.electronAPI.getSetting('enable_ai_optimization', false);
-
               let finalData = { ...transcriptionData };
 
               if (useAI) {
@@ -570,7 +570,7 @@ export const useRecording = (modelStatus) => {
                   if (window.electronAPI && window.electronAPI.log) {
                     window.electronAPI.log('info', '开始AI文本优化:', raw_text.substring(0, 50) + '...');
                   }
-                  
+
                   const result = await window.electronAPI.processText(raw_text, 'optimize');
 
                   if (result && result.success) {
@@ -601,39 +601,40 @@ export const useRecording = (modelStatus) => {
                 }
               }
 
-              // 保存转录数据（只保存一次）
               if (window.electronAPI) {
-                if (window.electronAPI && window.electronAPI.log) {
-                  window.electronAPI.log('info', '准备保存转录数据:', finalData);
-                }
-                const savedResult = await window.electronAPI.saveTranscription(finalData);
-                if (window.electronAPI && window.electronAPI.log) {
-                  window.electronAPI.log('info', '转录数据保存成功:', savedResult);
+                // 先通知 UI 並立刻觸發貼上，不讓資料庫寫入阻塞貼上延遲
+                const payload = (useAI && finalData.processed_text && finalData.processed_text !== raw_text)
+                  ? {
+                      ...transcriptionResult,
+                      text: finalData.processed_text,
+                      processed_text: finalData.processed_text,
+                      enhanced_by_ai: true,
+                    }
+                  : {
+                      ...transcriptionResult,
+                      text: raw_text,
+                      enhanced_by_ai: false,
+                    };
+
+                if (window.onAIOptimizationComplete) {
+                  Promise.resolve(window.onAIOptimizationComplete(payload)).catch(() => {});
                 }
 
-                // 通知UI更新并触发复制操作
-                if (useAI && finalData.processed_text && finalData.processed_text !== raw_text) {
-                  // 有AI优化结果时
-                  const enhancedResult = {
-                    ...transcriptionResult,
-                    text: finalData.processed_text,
-                    processed_text: finalData.processed_text,
-                    enhanced_by_ai: true,
-                  };
-                  if (window.onAIOptimizationComplete) {
-                    window.onAIOptimizationComplete(enhancedResult);
-                  }
-                } else {
-                  // 没有AI优化或AI优化失败时，使用原始文本
-                  const finalResult = {
-                    ...transcriptionResult,
-                    text: raw_text,
-                    enhanced_by_ai: false,
-                  };
-                  if (window.onAIOptimizationComplete) {
-                    window.onAIOptimizationComplete(finalResult);
-                  }
+                // 背景非同步寫入歷史紀錄（失敗獨立捕捉，不影響已貼上的結果）
+                if (window.electronAPI.log) {
+                  window.electronAPI.log('info', '准备保存转录数据:', finalData);
                 }
+                Promise.resolve(window.electronAPI.saveTranscription(finalData))
+                  .then((savedResult) => {
+                    if (window.electronAPI && window.electronAPI.log) {
+                      window.electronAPI.log('info', '转录数据保存成功:', savedResult);
+                    }
+                  })
+                  .catch((saveErr) => {
+                    if (window.electronAPI && window.electronAPI.log) {
+                      window.electronAPI.log('error', '保存转录数据时出错:', saveErr);
+                    }
+                  });
               }
             } catch (err) {
               if (window.electronAPI && window.electronAPI.log) {
@@ -642,7 +643,7 @@ export const useRecording = (modelStatus) => {
             } finally {
               setIsOptimizing(false);
             }
-          }, 100);
+          })();
 
           return { ...transcriptionResult, enhanced_by_ai: false };
         } else {
