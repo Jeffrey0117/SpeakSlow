@@ -12,6 +12,7 @@ const { spawn } = require("child_process");
 // 导入日志管理器
 const LogManager = require("./src/helpers/logManager");
 const { setupAutoUpdater } = require("./src/helpers/updateManager");
+const { applyBackgroundSwitches } = require("./src/helpers/backgroundPerformance");
 const { StatsReporter } = require("./src/helpers/statsReporter");
 const { hardenNavigation } = require("./src/helpers/navigationGuard");
 
@@ -527,6 +528,9 @@ if (!gotTheLock) {
   logger.info('偵測到另一個實例正在運行，退出');
   app.quit();
 } else {
+  // 沒有可見視窗時也要全速跑（要在 ready 之前設）
+  applyBackgroundSwitches(app);
+
   // 收到第二個實例的請求時，聚焦現有視窗
   app.on('second-instance', (event, commandLine, workingDirectory) => {
     logger.info('收到第二個實例請求，聚焦現有視窗');

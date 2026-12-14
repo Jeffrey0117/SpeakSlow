@@ -16,6 +16,12 @@ import tempfile
 import wave
 import numpy as np
 
+try:
+    from power_qos import disable_power_throttling
+except ImportError:  # 沒帶到這個檔的環境（例如 web 版容器）照常啟動
+    def disable_power_throttling():
+        return False
+
 # 文字後處理層（簡轉繁/清理/標點規則/列點），抽至 text_processing.py
 from text_processing import (
     to_traditional,
@@ -1911,5 +1917,9 @@ if __name__ == "__main__":
                         help="sherpa-onnx 模型目錄")
     args = parser.parse_args()
 
+    # 常駐在背景時 Windows 會把辨識排到省電核心，解碼慢約十倍；明確要求不節流。
+    qos_applied = disable_power_throttling()
+
     server = SherpaServer(model_dir=args.model_dir)
+    logger.info(f"省電節流: {'已要求不節流' if qos_applied else '未變更（非 Windows 或系統不支援）'}")
     server.run()
