@@ -18,13 +18,15 @@ const TYPELESS_TRIGGER_PRESETS = {
 };
 
 class TypelessManager {
-  constructor(logger = null) {
+  constructor(logger = null, { platform = process.platform, loadFnMonitor = () => require('./macFn.node') } = {}) {
     this.logger = logger;
+    this.isMac = platform === 'darwin';
+    this.loadFnMonitor = loadFnMonitor;
     this.isEnabled = false;
     this.isKeyDown = false;
-    // 觸發鍵（單擊切換）：右 Alt + 右 Ctrl 都可。
-    // 在瀏覽器裡用右 Ctrl 可避開「右 Alt 放開觸發選單列」的衝突。
-    this.triggerKeys = [UiohookKey.AltRight, UiohookKey.CtrlRight];
+    this.useMacFn = false;
+    this.fnMonitor = null;
+    this.triggerKeys = TYPELESS_TRIGGER_PRESETS.default;
     this.modifiers = {
       ctrl: false,
       shift: false,
@@ -62,10 +64,11 @@ class TypelessManager {
   /**
    * 設置回調函數
    */
-  setCallbacks({ onStartRecording, onStopRecording, onCancelRecording, onToggleClipboard }) {
+  setCallbacks({ onStartRecording, onStopRecording, onCancelRecording, onToggleClipboard, onFnError }) {
     this.onStartRecording = onStartRecording;
     this.onStopRecording = onStopRecording;
     this.onCancelRecording = onCancelRecording;
+    this.onFnError = onFnError;
     if (onToggleClipboard) this.onToggleClipboard = onToggleClipboard;
     this.safeLog('info', 'TypeLess 回調函數已設置');
   }
@@ -130,15 +133,7 @@ class TypelessManager {
         return;
       }
 
-      this.isActive = !this.isActive;
-      if (this.isActive) {
-        this.activeSince = now;
-        this.safeLog('info', 'TypeLess(切換): 開始錄音');
-        if (this.onStartRecording) this.onStartRecording();
-      } else {
-        this.safeLog('info', 'TypeLess(切換): 停止錄音');
-        if (this.onStopRecording) this.onStopRecording();
-      }
+      this.toggleRecording(now);
       return;
     }
 
@@ -158,6 +153,33 @@ class TypelessManager {
         if (this.onStartRecording) this.onStartRecording();
       }
     }
+  }
+
+  toggleRecording(now) {
+    this.isActive = !this.isActive;
+    if (this.isActive) {
+      this.activeSince = now;
+      this.safeLog('info', 'TypeLess(切換): 開始錄音');
+      this.onStartRecording?.();
+    } else {
+      this.safeLog('info', 'TypeLess(切換): 停止錄音');
+      this.onStopRecording?.();
+    }
+  }
+
+  // uiohook 在 macOS 不會送出 Fn。原生監聽只回報單按，連按也不切換剪貼簿。
+  startFnMonitor() {
+    if (this.fnMonitor) return;
+    const monitor = this.loadFnMonitor();
+    monitor.start(() => {
+      if (this.isEnabled && this.useMacFn) this.toggleRecording(Date.now());
+    });
+    this.fnMonitor = monitor;
+  }
+
+  stopFnMonitor() {
+    this.fnMonitor?.stop();
+    this.fnMonitor = null;
   }
 
   /**
@@ -203,7 +225,7 @@ class TypelessManager {
     // Mac：沒有「輔助使用」(Accessibility) 權限就呼叫 uIOhook.start() 會「原生崩潰」
     // （segfault，try/catch 攔不住）→ 一啟動就掛、自動重開又掛 → crash-loop。
     // 先檢查；沒權限就提示 + 輪詢，等使用者授權後再真的啟動全域熱鍵。
-    if (process.platform === 'darwin' && !this._hasMacAccessibility()) {
+    if (this.isMac && !this._hasMacAccessibility()) {
       this.safeLog('warn', 'Mac 尚未授權「輔助使用」，待授權後再啟動全域熱鍵（避免崩潰）');
       this._promptMacAccessibility();
       this._waitMacAccessibilityThenEnable();
@@ -220,6 +242,14 @@ class TypelessManager {
 
       this.isEnabled = true;
       this.safeLog('info', 'TypeLess 模式已啟用');
+      if (this.useMacFn) {
+        try {
+          this.startFnMonitor();
+        } catch (error) {
+          this.safeLog('error', 'Fn 監聽啟動失敗', error);
+          this.onFnError?.();
+        }
+      }
     } catch (error) {
       // 不再 throw：啟用全域熱鍵失敗不該讓整個 app 崩潰
       this.safeLog('error', 'TypeLess 模式啟用失敗', error);
@@ -257,6 +287,7 @@ class TypelessManager {
    * 停用 TypeLess 模式
    */
   disable() {
+    this.stopFnMonitor();
     if (this._macAxTimer) {
       clearInterval(this._macAxTimer);
       this._macAxTimer = null;
@@ -293,32 +324,24 @@ class TypelessManager {
     this.isActive = !!isRecording;
   }
 
-  /**
-   * 設定為「右 Alt 單擊切換」模式（TypeLess 預設）
-   */
   setRightAltToggle() {
-    this.triggerKeys = [UiohookKey.AltRight, UiohookKey.CtrlRight];
-    this.modifiers = { ctrl: false, shift: false, alt: false, meta: false };
-    this.mode = 'toggle';
-    this.isActive = false;
-    this.triggerHeld = false;
-    this.safeLog('info', 'TypeLess 設定為「右 Alt / 右 Ctrl 單擊切換」', {
-      triggerKeys: this.triggerKeys,
-    });
+    this.setTriggerById('default');
   }
 
-  /**
-   * 依預設 id 設定「單擊切換」觸發鍵(issue #12:可自訂,避開與其他軟體衝突）。
-   * 未知 id 退回預設(右 Alt + 右 Ctrl)。即時生效,不需重新 enable。
-   */
+  // 只有 Mac 明確選擇 Fn 才載入原生模組。其他平台與未知設定沿用原本的預設鍵。
   setTriggerById(id) {
-    const keys = TYPELESS_TRIGGER_PRESETS[id] || TYPELESS_TRIGGER_PRESETS.default;
-    this.triggerKeys = keys;
+    const useMacFn = this.isMac && id === 'fn';
+    if (!useMacFn && !Object.hasOwn(TYPELESS_TRIGGER_PRESETS, id)) id = 'default';
+    if (useMacFn && this.isEnabled) this.startFnMonitor();
+    if (!useMacFn) this.stopFnMonitor();
+    this.useMacFn = useMacFn;
+    this.triggerKeys = useMacFn ? [] : TYPELESS_TRIGGER_PRESETS[id];
     this.modifiers = { ctrl: false, shift: false, alt: false, meta: false };
     this.mode = 'toggle';
-    this.isActive = false;
+    // 錄音中換鍵時，下一次仍須能停止目前這段錄音。
+    this.activeSince = 0;
     this.triggerHeld = false;
-    this.safeLog('info', `TypeLess 觸發鍵設為「${id}」`, { triggerKeys: keys });
+    this.safeLog('info', `TypeLess 觸發鍵設為「${useMacFn ? 'Fn' : id}」`);
   }
 
   /**
@@ -378,6 +401,8 @@ class TypelessManager {
     }
 
     if (triggerKey) {
+      this.stopFnMonitor();
+      this.useMacFn = false;
       this.triggerKeys = [triggerKey];
       this.modifiers = modifiers;
       this.safeLog('info', `TypeLess 快捷鍵已設置: ${accelerator}`, { triggerKey, modifiers });
@@ -405,6 +430,7 @@ class TypelessManager {
     this.onStartRecording = null;
     this.onStopRecording = null;
     this.onCancelRecording = null;
+    this.onFnError = null;
   }
 }
 

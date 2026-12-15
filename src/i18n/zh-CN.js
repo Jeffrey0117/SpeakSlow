@@ -43,10 +43,13 @@ export default {
     micAgc: '自动增益 (AGC)',
     micAgcDesc: '自动调整音量。好麦克风可关掉，避免安静时放大噪音造成幻听。',
     typelessTrigger: '录音触发键',
-    typelessTriggerDesc: '按一下开始录音、再按一下停止。若默认键跟其他软件冲突，可改用功能键（Mac 没有右 Ctrl，建议用 F8～F10）。',
+    typelessTriggerDesc: '按一下开始录音，再按一下停止。若与其他软件冲突，可改用 F8～F10。',
+    typelessTriggerFnDesc: '单按 Fn 开始录音，再按一次停止。如果同时切换输入法或打开表情符号，请在 macOS「系统设置」→「键盘」中将 Fn／地球键设为「不执行任何操作」。',
     typelessTriggerChanged: '已更新触发键',
     typelessTriggerDefault: '右 Alt + 右 Ctrl（默认）',
     typelessTriggerDefaultMac: '右 Option（默认）',
+    typelessTriggerFn: 'Fn／地球键',
+    typelessTriggerOption: '右 Option',
     typelessTriggerCtrlRight: '右 Ctrl',
     typelessTriggerAltRight: '右 Alt',
     autoFormatLists: '自动列点',
@@ -290,14 +293,13 @@ export default {
       record: '录制',
       updated: '快捷键已更新为 {hotkey}',
       setFailed: '设置失败',
-      typelessFixed: '右 Alt / 右 Ctrl（单击切换）',
       spaceKey: '空格',
       tipLabel: '提示：',
       tipContent: '某些快捷键可能被系统或其他应用程序占用，如遇冲突请尝试其他组合。',
       actions: {
         typelessRecording: {
           name: 'TypeLess 模式',
-          description: '右 Alt 或右 Ctrl 单击开始录音，再按一次停止并粘贴到光标处。浏览器里建议用右 Ctrl（右 Alt 会触发浏览器菜单）。录音中按 Esc 可取消（固定）'
+          description: '按一下开始录音，再按一次停止并粘贴到光标处。按 Esc 可取消录音。可在「一般设置」更换录音触发键。'
         },
         showWindow: {
           name: '显示主窗口',
@@ -475,8 +477,7 @@ export default {
       '等我一下哦...'
     ],
     idleMessages: [
-      '按右 Alt 或右 Ctrl 开始录音 🎤',
-      '浏览器里用右 Ctrl 更顺手（避开菜单）',
+      '按一下录音键开始，再按一下结束 🎤',
       '说完自动粘贴到光标处 ✨',
       '录音中按 Esc 可以取消哦',
       '本地识别，说什么都不外流 🔒'
@@ -503,7 +504,7 @@ export default {
     miniExpand: '展开面板',
     miniHide: '收起来（热键或托盘可叫回）',
     closeToTray: '收到托盘（不会关闭程序）',
-    miniIdle: '按 右 Alt 说话',
+    miniIdle: '按 {hotkey} 说话',
     editTitle: '确认后粘贴',
     editTitleFix: '修改上一句',
     editHintsFix: 'Enter 替换原文 · Ctrl+Enter 只粘贴 · Esc 取消',

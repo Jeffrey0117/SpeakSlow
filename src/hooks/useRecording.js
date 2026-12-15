@@ -30,6 +30,8 @@ export const useRecording = (modelStatus) => {
   const pcmBufferRef = useRef([]);
   const sessionRef = useRef(0); // 錄音代號：防止「停止後才完成的啟動」留下孤兒音訊節點
   const recordStartedAtRef = useRef(0); // 錄音開始的牆上時鐘（用來驗證音訊長度）
+  // 首次等待麥克風授權時，isRecording 尚未變成 true，仍要能停止這次啟動。
+  const hasRecordingSession = useCallback(() => recordStartedAtRef.current !== 0, []);
   const micExactFailedRef = useRef(false); // 指定的麥克風失效過 → 這個 session 不再試 exact
   // 這次錄音整段的峰值。空結果時靠它分辨「麥克風沒收到聲音」與「你沒講話」。
   // null = 還沒量到（絕不能用 0 當初始值，0 是「量到了，而且全靜音」的意思）。
@@ -111,6 +113,7 @@ export const useRecording = (modelStatus) => {
   // （「我我在在測測試」）。而且因為音訊本身沒有位元級重複，波形檢查抓不到。
   const cleanup = useCallback(() => {
     sessionRef.current += 1; // 讓任何還在飛的 startRecording 失效
+    recordStartedAtRef.current = 0;
     stopPrecogTimer(); // 停止邊錄邊算的餵入（不 abort：成功路徑還要取用結果）
     // 錄音正常結束/取消 → 收掉崩潰救援暫存檔（這段已正常處理，不是孤兒）
     try { window.electronAPI?.recoveryEnd?.(); } catch (e) { /* ignore */ }
@@ -191,6 +194,7 @@ export const useRecording = (modelStatus) => {
         savedMicId = (await window.electronAPI?.getSetting?.('mic_device_id', '')) || '';
         agcOn = (await window.electronAPI?.getSetting?.('mic_auto_gain', true)) !== false;
       } catch (e) { /* 讀不到就用預設 */ }
+      if (stale()) return;
 
       const audioConstraints = {
         sampleRate: 16000,
@@ -210,6 +214,7 @@ export const useRecording = (modelStatus) => {
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
       } catch (err) {
+        if (stale()) return;
         // 指定的麥克風不在了（拔掉 / 換 USB 孔）→ 退回系統預設，別讓錄音直接掛掉
         if (savedMicId) {
           if (window.electronAPI?.log) window.electronAPI.log('warn', `指定的麥克風不可用，改用預設（本次啟動後不再重試這顆）: ${err.message}`);
@@ -225,11 +230,9 @@ export const useRecording = (modelStatus) => {
       // 慢速退回路徑可能在使用者按下停止之後才回來 → 這裡一定要攔
       if (stale()) { abandon('getUserMedia 回來太晚'); return; }
 
-      // 更新狀態
-      if (micPermissionRef.current !== 'granted') {
-        micPermissionRef.current = 'granted';
-        setIsRecording(true);
-      }
+      // permissions.onchange 可能已先更新權限快取，此時仍須更新錄音狀態。
+      micPermissionRef.current = 'granted';
+      setIsRecording(true);
 
       streamRef.current = stream;
       pcmBufferRef.current = [];
@@ -389,9 +392,11 @@ export const useRecording = (modelStatus) => {
       }, 1000);
 
     } catch (err) {
+      if (stale()) { abandon('啟動已取消'); return; }
       setError(t('errors.cannotStartRecording', { error: err.message }));
       setIsRecording(false);
       cleanup();
+      window.electronAPI?.syncTypelessState?.(false);
     }
   }, [modelStatus.isReady, modelStatus.isLoading, modelStatus.error, cleanup, emitNotice, t]);
 
@@ -750,6 +755,7 @@ export const useRecording = (modelStatus) => {
 
   return {
     isRecording,
+    hasRecordingSession,
     isProcessing,
     isOptimizing,
     error,

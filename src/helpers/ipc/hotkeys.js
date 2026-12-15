@@ -204,16 +204,19 @@ module.exports = function register(ctx) {
         return { success: false, error: "TypeLess 管理器未初始化" };
       }
 
-      // TypeLess 使用「單擊切換」。觸發鍵預設右 Alt + 右 Ctrl,使用者可在設定頁更換
-      //（issue #12:右 Alt/右 Ctrl 會跟其他軟體衝突)。從 DB 讀目前選擇,未設定則用預設。
+      // 沿用原本的預設鍵，只有 Mac 選用 Fn 時才啟動原生監聽。
       const triggerId = await ctx.databaseManager.getSetting('typeless_trigger', 'default');
       ctx.typelessManager.setTriggerById(triggerId);
 
       // 設置回調函數
       ctx.typelessManager.setCallbacks({
+        onFnError: () => ctx.windowManager?.flashTypelessIndicator('無法監聽 Fn，請檢查權限或改用右 Option', 5000),
         onStartRecording: () => {
           // 新手教學進行中：只回報按鍵，不真的錄音（避免教學時跳出膠囊與辨識流程）
-          if (ctx.windowManager?.sendToOnboarding('onboarding-key', { actionId: 'typeless-recording' })) return;
+          if (ctx.windowManager?.sendToOnboarding('onboarding-key', { actionId: 'typeless-recording' })) {
+            ctx.typelessManager.syncActiveState(false);
+            return;
+          }
           ctx.logger.info('TypeLess: 觸發開始錄音');
           // 先儲存當前前景視窗
           try {
@@ -324,6 +327,7 @@ module.exports = function register(ctx) {
   ipcMain.handle("sync-typeless-state", (event, isRecording) => {
     try {
       if (ctx.typelessManager) {
+        if (!isRecording && ctx.typelessManager.isActive) ctx.windowManager?.hideTypelessIndicator();
         ctx.typelessManager.syncActiveState(isRecording);
       }
       return { success: true };
@@ -340,6 +344,9 @@ module.exports = function register(ctx) {
       }
       ctx.typelessManager.setTriggerById(triggerId);
       await ctx.databaseManager.setSetting('typeless_trigger', triggerId);
+      for (const win of require('electron').BrowserWindow.getAllWindows()) {
+        if (!win.isDestroyed()) win.webContents.send('setting-changed', { key: 'typeless_trigger', value: triggerId });
+      }
       return { success: true };
     } catch (error) {
       ctx.logger.error("設定 TypeLess 觸發鍵失敗:", error);

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Keyboard, Mic, X } from "lucide-react";
 import { useTranslation } from "../i18n";
+import { useRecordingTrigger } from "../hooks/useHotkey";
 
 /**
  * 快捷鍵速查表：忘記的時候隨時叫出來看。
@@ -45,7 +46,7 @@ const Row = ({ label, keys, desc }) => (
 const CheatSheet = () => {
   const { t } = useTranslation();
   const [hotkeys, setHotkeys] = useState({});
-  const [trigger, setTrigger] = useState("右 Ctrl");
+  const { label: trigger, usingFn } = useRecordingTrigger(t);
 
   useEffect(() => {
     (async () => {
@@ -53,10 +54,6 @@ const CheatSheet = () => {
         const saved = await window.electronAPI?.getSetting?.("custom_hotkeys", null);
         setHotkeys(saved && typeof saved === "object" ? saved : {});
       } catch (e) { /* 用預設顯示 */ }
-      try {
-        const trg = await window.electronAPI?.getSetting?.("typeless_trigger", "default");
-        if (trg && trg !== "default") setTrigger(String(trg).toUpperCase());
-      } catch (e) { /* ignore */ }
     })();
   }, []);
 
@@ -101,11 +98,13 @@ const CheatSheet = () => {
           <Row label={t("onboarding.commandTitle")} keys={hk("toggle-command-mode", "CommandOrControl+Shift+K")} />
           <Row label={t("onboarding.copyTitle")} keys={hk("copy-last", "CommandOrControl+Shift+C")} />
           {/* 這列是手勢不是鍵盤組合：用觸發鍵自己的名字 ×2 表示「連按兩下」 */}
-          <Row
-            label={t("cheatSheet.swapClipboard")}
-            keys={[trigger, trigger]}
-            desc={t("cheatSheet.swapClipboardDesc")}
-          />
+          {!usingFn && (
+            <Row
+              label={t("cheatSheet.swapClipboard")}
+              keys={[trigger, trigger]}
+              desc={t("cheatSheet.swapClipboardDesc")}
+            />
+          )}
           <Row
             label={t("cheatSheet.toTraditional")}
             keys={hk("clipboard-to-traditional", "CommandOrControl+Alt+T")}
