@@ -30,8 +30,6 @@ export const useRecording = (modelStatus) => {
   const pcmBufferRef = useRef([]);
   const sessionRef = useRef(0); // 錄音代號：防止「停止後才完成的啟動」留下孤兒音訊節點
   const recordStartedAtRef = useRef(0); // 錄音開始的牆上時鐘（用來驗證音訊長度）
-  // 首次等待麥克風授權時，isRecording 尚未變成 true，仍要能停止這次啟動。
-  const hasRecordingSession = useCallback(() => recordStartedAtRef.current !== 0, []);
   const micExactFailedRef = useRef(false); // 指定的麥克風失效過 → 這個 session 不再試 exact
   // 這次錄音整段的峰值。空結果時靠它分辨「麥克風沒收到聲音」與「你沒講話」。
   // null = 還沒量到（絕不能用 0 當初始值，0 是「量到了，而且全靜音」的意思）。
@@ -402,8 +400,11 @@ export const useRecording = (modelStatus) => {
 
   // 停止录音
   const stopRecording = useCallback(async () => {
-    if (!isRecording) return;
+    const startedAt = recordStartedAtRef.current;
+    if (!isRecording || !startedAt) return;
 
+    // 在等待最後一批音訊前同步結束可取消的階段，避免 Esc 或重複停止清掉下一次錄音。
+    recordStartedAtRef.current = 0;
     setIsRecording(false);
     setIsProcessing(true);
 
@@ -420,7 +421,7 @@ export const useRecording = (modelStatus) => {
         const sanity = checkRecordingSanity(
           pcmBufferRef.current.reduce((n, a) => n + a.length, 0),
           audioContextRef.current?.sampleRate || 0,
-          Date.now() - (recordStartedAtRef.current || Date.now())
+          Date.now() - startedAt
         );
         if (!sanity.ok && sanity.reason !== 'too-short') {
           if (window.electronAPI?.log) {
@@ -728,6 +729,8 @@ export const useRecording = (modelStatus) => {
 
   // 取消录音
   const cancelRecording = useCallback(() => {
+    // 等待麥克風授權時也能取消；閒置或已開始處理音訊時忽略。
+    if (!recordStartedAtRef.current) return false;
     stopPrecogTimer();
     if (precogRef.current.active) {
       precogRef.current.active = false;
@@ -737,6 +740,7 @@ export const useRecording = (modelStatus) => {
     setIsRecording(false);
     setIsProcessing(false);
     setError(null);
+    return true;
   }, [cleanup, stopPrecogTimer]);
 
   // 获取录音权限状态
@@ -755,7 +759,6 @@ export const useRecording = (modelStatus) => {
 
   return {
     isRecording,
-    hasRecordingSession,
     isProcessing,
     isOptimizing,
     error,

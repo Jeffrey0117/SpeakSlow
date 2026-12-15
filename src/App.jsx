@@ -604,7 +604,6 @@ export default function App() {
   // 傳統錄音模式
   const {
     isRecording: isRecordingNormal,
-    hasRecordingSession,
     isProcessing: isRecordingProcessingNormal,
     isOptimizing,
     startRecording: startRecordingNormal,
@@ -1134,8 +1133,7 @@ export default function App() {
   // 處理取消錄音：丟棄音訊，不轉錄、不貼上（而非 stopRecording 會處理結果）
   const handleCancelRecording = useCallback(() => {
     if (isRecordingNormal) {
-      cancelRecordingNormal();
-      notifyCancel();
+      if (cancelRecordingNormal()) notifyCancel();
     } else if (streamingMode) {
       cancelStreaming();
       notifyCancel();
@@ -1282,7 +1280,7 @@ export default function App() {
       console.log('TypeLess: 收到停止錄音事件');
       if (isRecordingNormal) {
         stopRecordingNormal();
-      } else if (hasRecordingSession()) {
+      } else {
         cancelRecordingNormal();
       }
     });
@@ -1290,10 +1288,7 @@ export default function App() {
     // 監聽 TypeLess 取消錄音事件（錄音中按 Esc）：丟棄音訊，不轉錄、不貼上
     const unsubscribeCancel = window.electronAPI.onTypelessCancelRecording?.(() => {
       console.log('TypeLess: 收到取消錄音事件 (Esc)');
-      if (isRecordingNormal || hasRecordingSession()) {
-        cancelRecordingNormal();
-        notifyCancel();
-      }
+      if (cancelRecordingNormal()) notifyCancel();
     });
 
     return () => {
@@ -1301,7 +1296,7 @@ export default function App() {
       if (unsubscribeStop) unsubscribeStop();
       if (unsubscribeCancel) unsubscribeCancel();
     };
-  }, [typelessMode, isRecordingNormal, isRecordingProcessingNormal, modelStatus.isReady, startRecordingNormal, stopRecordingNormal, cancelRecordingNormal, hasRecordingSession, showNotification]);
+  }, [typelessMode, isRecordingNormal, isRecordingProcessingNormal, modelStatus.isReady, startRecordingNormal, stopRecordingNormal, cancelRecordingNormal, showNotification]);
 
   // 載入時把 TypeLess 切換狀態強制重置為「未錄音」，
   // 避免重載/HMR/崩潰後主進程 isActive 與前端脫鉤（按鍵 off-by-one）。

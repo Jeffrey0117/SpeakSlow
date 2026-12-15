@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Mic, Shield, Settings } from "lucide-react";
 import { usePermissions } from "../hooks/usePermissions";
+import { recordingTriggerLabel } from "../hooks/useHotkey";
 import PermissionCard from "./ui/permission-card";
 import HotkeySettings from "./HotkeySettings";
 import { toast } from "sonner";
@@ -74,7 +75,7 @@ const SettingsPanel = ({ onClose }) => {
 
           {/* 快捷鍵設定部分 */}
           <div className="border-t border-gray-200 dark:border-gray-700 pt-8">
-            <HotkeySettings />
+            <HotkeySettings recordingTrigger={recordingTriggerLabel('default', t)} />
           </div>
 
           {/* 应用信息部分 */}

@@ -10,15 +10,15 @@ static FnGesture gesture;
 
 static CGEventRef observe(CGEventTapProxy proxy, CGEventType type, CGEventRef event, void *info) {
     if (type == kCGEventTapDisabledByTimeout || type == kCGEventTapDisabledByUserInput) {
-        gesture = FnIdle;
+        gesture = (FnGesture){0};
         CGEventTapEnable(tap, true);
         return event;
     }
     // 音量、亮度等媒體鍵會走 systemDefined。
     if (type == NX_SYSDEFINED &&
         [NSEvent eventWithCGEvent:event].subtype != NX_SUBTYPE_AUX_CONTROL_BUTTONS) return event;
-    CGKeyCode key = type == kCGEventFlagsChanged
-        ? CGEventGetIntegerValueField(event, kCGKeyboardEventKeycode) : 0;
+    CGKeyCode key = type == NX_SYSDEFINED ? 0
+        : CGEventGetIntegerValueField(event, kCGKeyboardEventKeycode);
     if (consumeFnEvent(&gesture, type, key, CGEventGetFlags(event))) {
         napi_call_threadsafe_function(onTap, NULL, napi_tsfn_nonblocking);
     }
@@ -35,7 +35,7 @@ static void cleanup(void *data) {
         napi_release_threadsafe_function(onTap, napi_tsfn_abort);
         onTap = NULL;
     }
-    gesture = FnIdle;
+    gesture = (FnGesture){0};
 }
 
 static napi_value start(napi_env env, napi_callback_info info) {
@@ -50,7 +50,7 @@ static napi_value start(napi_env env, napi_callback_info info) {
         return NULL;
     }
     CGEventMask mask = CGEventMaskBit(kCGEventFlagsChanged) | CGEventMaskBit(kCGEventKeyDown)
-                     | CGEventMaskBit(NX_SYSDEFINED);
+                     | CGEventMaskBit(kCGEventKeyUp) | CGEventMaskBit(NX_SYSDEFINED);
     tap = CGEventTapCreate(kCGSessionEventTap, kCGHeadInsertEventTap,
                            kCGEventTapOptionListenOnly, mask, observe, NULL);
     CFRunLoopSourceRef source = tap ? CFMachPortCreateRunLoopSource(NULL, tap, 0) : NULL;
