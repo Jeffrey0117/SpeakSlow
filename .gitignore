@@ -8,6 +8,7 @@ yarn.lock*
 
 
 # Production builds
+src/helpers/macFn.node
 dist/
 build/
 out/

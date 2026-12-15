@@ -43,10 +43,13 @@ export default {
     micAgc: 'Auto gain (AGC)',
     micAgcDesc: 'Auto-adjusts volume. Turn off for a good mic to avoid amplifying noise (which causes hallucinations) when quiet.',
     typelessTrigger: 'Recording trigger key',
-    typelessTriggerDesc: 'Press once to start recording, again to stop. If the default key clashes with other apps, switch to a function key (Mac has no Right Ctrl — use F8–F10).',
+    typelessTriggerDesc: 'Press once to start recording, again to stop. If the key conflicts with another app, try F8–F10.',
+    typelessTriggerFnDesc: 'Tap Fn to start recording, then tap again to stop. If this also switches input sources or opens emoji, set the Fn/Globe key to Do Nothing in macOS System Settings → Keyboard.',
     typelessTriggerChanged: 'Trigger key updated',
     typelessTriggerDefault: 'Right Alt + Right Ctrl (default)',
     typelessTriggerDefaultMac: 'Right Option (default)',
+    typelessTriggerFn: 'Fn / Globe',
+    typelessTriggerOption: 'Right Option',
     typelessTriggerCtrlRight: 'Right Ctrl',
     typelessTriggerAltRight: 'Right Alt',
     autoFormatLists: 'Auto bullet list',
@@ -290,14 +293,13 @@ export default {
       record: 'Record',
       updated: 'Hotkey updated to {hotkey}',
       setFailed: 'Failed to set hotkey',
-      typelessFixed: 'Right Alt / Right Ctrl (single press to toggle)',
       spaceKey: 'Space',
       tipLabel: 'Tip: ',
       tipContent: 'Some hotkeys may be taken by the system or other apps. If there is a conflict, try a different combination.',
       actions: {
         typelessRecording: {
           name: 'TypeLess Mode',
-          description: 'Press Right Alt or Right Ctrl once to start recording, press again to stop and paste at the cursor. In browsers, Right Ctrl is recommended (Right Alt opens the browser menu). Press Esc while recording to cancel (fixed)'
+          description: 'Press once to start recording, again to stop and paste at the cursor. Press Esc to cancel. Change the trigger key in General.'
         },
         showWindow: {
           name: 'Show Main Window',
@@ -475,8 +477,7 @@ export default {
       'Just a sec...'
     ],
     idleMessages: [
-      'Press Right Alt or Right Ctrl to start recording 🎤',
-      'In browsers, Right Ctrl works better (avoids the menu)',
+      'Press the recording key once to start, again to stop 🎤',
       'Pastes at your cursor when you finish ✨',
       'Press Esc while recording to cancel',
       'On-device recognition — nothing leaves your machine 🔒'
@@ -503,7 +504,7 @@ export default {
     miniExpand: 'Expand panel',
     miniHide: 'Hide (bring back with the hotkey or tray)',
     closeToTray: 'Hide to tray (app keeps running)',
-    miniIdle: 'Press Right Alt to talk',
+    miniIdle: 'Press {hotkey} to talk',
     editTitle: 'Confirm Before Paste',
     editTitleFix: 'Fix Last Dictation',
     editHintsFix: 'Enter to replace · Ctrl+Enter to paste only · Esc to cancel',

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Check, SkipForward, Sparkles } from "lucide-react";
 import { useTranslation } from "../i18n";
+import { useRecordingTrigger } from "../hooks/useHotkey";
 
 /**
  * 新手教學：全螢幕沉浸式導覽，一步教一個快捷鍵。
@@ -39,7 +40,7 @@ const Onboarding = () => {
   const [done, setDone] = useState(false);     // 本步驟已按對（短暫顯示打勾後進下一步）
   const [finished, setFinished] = useState(false);
   const [hotkeys, setHotkeys] = useState({});
-  const [triggerLabel, setTriggerLabel] = useState("右 Ctrl / 右 Alt");
+  const { label: triggerLabel } = useRecordingTrigger(t);
   const advanceTimer = useRef(null);
 
   // 讀使用者實際設定的快捷鍵（有人改過就該教改過的那組，不能教預設值）
@@ -49,10 +50,6 @@ const Onboarding = () => {
         const saved = await window.electronAPI?.getSetting?.("custom_hotkeys", null);
         setHotkeys(saved && typeof saved === "object" ? saved : {});
       } catch (e) { /* 用預設顯示 */ }
-      try {
-        const trig = await window.electronAPI?.getSetting?.("typeless_trigger", "default");
-        if (trig && trig !== "default") setTriggerLabel(String(trig).toUpperCase());
-      } catch (e) { /* ignore */ }
     })();
   }, []);
 
@@ -61,8 +58,7 @@ const Onboarding = () => {
   const steps = React.useMemo(() => [
     {
       actionId: "typeless-recording",
-      keys: splitKeys(triggerLabel === "右 Ctrl / 右 Alt" ? null : triggerLabel),
-      fallbackKeys: ["右 Ctrl"],
+      keys: [triggerLabel],
       title: t("onboarding.recordTitle"),
       desc: t("onboarding.recordDesc"),
     },

@@ -188,7 +188,7 @@ const HotkeyItem = ({ actionId, actionInfo, currentHotkey, defaultHotkey, onUpda
   };
 
   const isDefault = currentHotkey === defaultHotkey;
-  // TypeLess 固定為「右 Alt 單擊切換」，不可自訂（accelerator 無法表達單獨右 Alt）
+  // 單鍵觸發由一般設定管理，不使用 Electron accelerator。
   const isTypeless = actionId === 'typeless-recording';
 
   return (
@@ -198,7 +198,7 @@ const HotkeyItem = ({ actionId, actionInfo, currentHotkey, defaultHotkey, onUpda
           <h4 className="font-medium text-gray-900 dark:text-gray-100">{t(actionInfo.nameKey)}</h4>
           <p className="text-sm text-gray-500 dark:text-gray-400">{t(actionInfo.descriptionKey)}</p>
         </div>
-        {!isDefault && (
+        {!isTypeless && !isDefault && (
           <button
             onClick={handleReset}
             className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 rounded transition-colors"
@@ -212,7 +212,7 @@ const HotkeyItem = ({ actionId, actionInfo, currentHotkey, defaultHotkey, onUpda
       <div className="flex items-center gap-2">
         {isTypeless ? (
           <div className="flex-1 px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-center font-mono text-gray-700 dark:text-gray-300">
-            {t('settings.hotkeysTab.typelessFixed')}
+            {currentHotkey}
           </div>
         ) : isRecording ? (
           <>
@@ -264,7 +264,7 @@ const HotkeyItem = ({ actionId, actionInfo, currentHotkey, defaultHotkey, onUpda
 };
 
 // 快捷鍵設定主組件
-const HotkeySettings = () => {
+const HotkeySettings = ({ recordingTrigger }) => {
   const { t } = useTranslation();
   const [hotkeys, setHotkeys] = useState({});
   const [defaults, setDefaults] = useState({});
@@ -347,7 +347,7 @@ const HotkeySettings = () => {
             key={actionId}
             actionId={actionId}
             actionInfo={actionInfo}
-            currentHotkey={hotkeys[actionId] || defaults[actionId]}
+            currentHotkey={actionId === 'typeless-recording' ? recordingTrigger : hotkeys[actionId] || defaults[actionId]}
             defaultHotkey={defaults[actionId]}
             onUpdate={handleUpdate}
             onReset={handleReset}

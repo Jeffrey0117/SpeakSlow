@@ -6,6 +6,7 @@ import { Settings, Save, Eye, EyeOff, X, Loader2, TestTube, CheckCircle, XCircle
 import { usePermissions } from "./hooks/usePermissions";
 import PermissionCard from "./components/ui/permission-card";
 import HotkeySettings from "./components/HotkeySettings";
+import { isMac, recordingTriggerLabel } from "./hooks/useHotkey";
 import HotwordsManager from "./components/HotwordsManager";
 import DictionaryManager from "./components/DictionaryManager";
 import EmojiManager from "./components/EmojiManager";
@@ -121,7 +122,7 @@ const SettingsPage = () => {
   const [streamingModelPhase, setStreamingModelPhase] = useState(null);
   const [testResult, setTestResult] = useState(null);
   const [micDevices, setMicDevices] = useState([]); // 可選的麥克風清單
-  const [runtimeInfo, setRuntimeInfo] = useState(null);
+  const usingFn = isMac && settings.typeless_trigger === 'fn';
   const [appVersion, setAppVersion] = useState(''); // 真實版本號（issue #15：別再寫死 v1.0.1）
   const [micMonitorLevel, setMicMonitorLevel] = useState(0);
   const [micMonitorError, setMicMonitorError] = useState("");
@@ -148,15 +149,6 @@ const SettingsPage = () => {
     loadSettings();
     // 取真實版本號顯示在「關於」（issue #15）
     window.electronAPI?.getAppVersion?.().then((v) => { if (v) setAppVersion(v); }).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    try {
-      const info = window.electronAPI?.getRuntimeInfo?.();
-      if (info) setRuntimeInfo(info);
-    } catch (e) {
-      setRuntimeInfo(null);
-    }
   }, []);
 
   useEffect(() => {
@@ -843,23 +835,25 @@ const SettingsPage = () => {
                       {t('settings.typelessTrigger')}
                     </label>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                      {t('settings.typelessTriggerDesc')}
+                      {t(usingFn ? 'settings.typelessTriggerFnDesc' : 'settings.typelessTriggerDesc')}
                     </p>
                   </div>
                   <select
                     value={settings.typeless_trigger || 'default'}
                     onChange={async (e) => {
                       const v = e.target.value;
+                      const result = await window.electronAPI?.setTypelessTrigger(v);
+                      if (!result?.success) return toast.error(t('settings.hotkeysTab.setFailed'));
                       handleInputChange('typeless_trigger', v);
-                      if (window.electronAPI?.setTypelessTrigger) await window.electronAPI.setTypelessTrigger(v);
                       toast.success(t('settings.typelessTriggerChanged'));
                     }}
                     className="max-w-[55%] px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
                   >
-                    {runtimeInfo?.platform === 'darwin' ? (
-                      // Mac 沒有右 Ctrl,且 default(右Alt+右Ctrl)在 Mac 等同右 Option,
-                      // 所以只給「右 Option(預設)」+ 功能鍵,不列 Mac 上不存在/重複的選項。
-                      <option value="default">{t('settings.typelessTriggerDefaultMac')}</option>
+                    {isMac ? (
+                      <>
+                        <option value="default">{t('settings.typelessTriggerDefaultMac')}</option>
+                        <option value="fn">{t('settings.typelessTriggerFn')}</option>
+                      </>
                     ) : (
                       <>
                         <option value="default">{t('settings.typelessTriggerDefault')}</option>
@@ -1040,9 +1034,11 @@ const SettingsPage = () => {
                     <label className="text-sm font-medium text-gray-800 dark:text-gray-200">
                       {t('settings.clipboardAfterPaste')}
                     </label>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                      {t('settings.clipboardAfterPasteDesc')}
-                    </p>
+                    {!usingFn && (
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                        {t('settings.clipboardAfterPasteDesc')}
+                      </p>
+                    )}
                   </div>
                   <select
                     value={settings.clipboard_after_paste || 'dictation'}
@@ -1631,7 +1627,7 @@ const SettingsPage = () => {
             {activeTab === 'hotkeys' && (
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 mb-6">
             <div className="p-6">
-              <HotkeySettings />
+              <HotkeySettings recordingTrigger={recordingTriggerLabel(settings.typeless_trigger, t)} />
             </div>
           </div>
 

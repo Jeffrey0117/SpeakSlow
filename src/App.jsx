@@ -669,13 +669,12 @@ export default function App() {
     }
   }, []);
 
-  // 啟用 TypeLess 模式（右 Alt 已是唯一錄音方式，固定一律啟用，不再受設定開關控制）
+  // 觸發鍵由主行程依平台和使用者設定決定。
   useEffect(() => {
     const enableTypeless = async () => {
       if (window.electronAPI) {
         setTypelessMode(true);
-        // 觸發鍵由主進程固定為右 Alt（setRightAltToggle），這裡傳入值會被忽略
-        await window.electronAPI.enableTypelessMode('AltRight');
+        await window.electronAPI.enableTypelessMode();
       }
     };
     enableTypeless();
@@ -1134,8 +1133,7 @@ export default function App() {
   // 處理取消錄音：丟棄音訊，不轉錄、不貼上（而非 stopRecording 會處理結果）
   const handleCancelRecording = useCallback(() => {
     if (isRecordingNormal) {
-      cancelRecordingNormal();
-      notifyCancel();
+      if (cancelRecordingNormal()) notifyCancel();
     } else if (streamingMode) {
       cancelStreaming();
       notifyCancel();
@@ -1272,6 +1270,8 @@ export default function App() {
       console.log('TypeLess: 收到開始錄音事件');
       if (!isRecordingNormal && !isRecordingProcessingNormal && modelStatus.isReady) {
         startRecordingNormal();
+      } else if (!isRecordingNormal) {
+        window.electronAPI.syncTypelessState(false);
       }
     });
 
@@ -1280,16 +1280,15 @@ export default function App() {
       console.log('TypeLess: 收到停止錄音事件');
       if (isRecordingNormal) {
         stopRecordingNormal();
+      } else {
+        cancelRecordingNormal();
       }
     });
 
     // 監聽 TypeLess 取消錄音事件（錄音中按 Esc）：丟棄音訊，不轉錄、不貼上
     const unsubscribeCancel = window.electronAPI.onTypelessCancelRecording?.(() => {
       console.log('TypeLess: 收到取消錄音事件 (Esc)');
-      if (isRecordingNormal) {
-        cancelRecordingNormal();
-        notifyCancel();
-      }
+      if (cancelRecordingNormal()) notifyCancel();
     });
 
     return () => {
@@ -1312,7 +1311,7 @@ export default function App() {
     if (syncRecordingState) {
       syncRecordingState(isRecording);
     }
-    // 同步真實錄音狀態給 TypeLess，避免「右 Alt 切換」與「滑鼠點麥克風」打架
+    // 同步真實錄音狀態，滑鼠啟動後也能用觸發鍵停止。
     if (window.electronAPI?.syncTypelessState) {
       window.electronAPI.syncTypelessState(isRecording);
     }
@@ -1653,7 +1652,7 @@ export default function App() {
               : isRecording ? (commandMode ? t('panel.commandListening') : t('panel.recordingIndicator'))
               : (isRecordingProcessing || isOptimizing) ? t('app.processing')
               : commandMode ? t('panel.commandModeBadge')
-              : t('panel.miniIdle')}
+              : t('panel.miniIdle', { hotkey })}
           </div>
           <div className="text-[11px] text-gray-500 dark:text-gray-400 leading-tight mt-0.5 overflow-hidden">
             {shouldMarquee ? (

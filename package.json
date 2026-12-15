@@ -5,12 +5,12 @@
   "main": "main.js",
   "private": true,
   "scripts": {
-    "start": "node start-electron.js",
+    "start": "node scripts/build-mac-fn.cjs && node start-electron.js",
     "dev": "concurrently -k -r \"npm:dev:renderer\" \"npm:dev:main\"",
-    "dev:main": "cross-env NODE_ENV=development electronmon .",
+    "dev:main": "node scripts/build-mac-fn.cjs && cross-env NODE_ENV=development electronmon .",
     "dev:renderer": "cd src && vite",
-    "build": "npm run prepare:models && cd src && vite build && cd .. && electron-builder",
-    "build:renderer": "cd src && vite build",
+    "build": "npm run prepare:models && npm run build:renderer && electron-builder",
+    "build:renderer": "node scripts/build-mac-fn.cjs && cd src && vite build",
     "dev:restart": "node scripts/dev-restart.mjs",
     "dev:restart:fast": "node scripts/dev-restart.mjs --no-build",
     "dev:stop": "node scripts/dev-restart.mjs --stop",
@@ -130,6 +130,7 @@
       "!src/node_modules/**/*"
     ],
     "asarUnpack": [
+      "src/helpers/macFn.node",
       "sherpa_server.py",
       "text_processing.py",
       "node_modules/**/*better-sqlite3*/**/*"

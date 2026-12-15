@@ -111,6 +111,7 @@ export const useRecording = (modelStatus) => {
   // （「我我在在測測試」）。而且因為音訊本身沒有位元級重複，波形檢查抓不到。
   const cleanup = useCallback(() => {
     sessionRef.current += 1; // 讓任何還在飛的 startRecording 失效
+    recordStartedAtRef.current = 0;
     stopPrecogTimer(); // 停止邊錄邊算的餵入（不 abort：成功路徑還要取用結果）
     // 錄音正常結束/取消 → 收掉崩潰救援暫存檔（這段已正常處理，不是孤兒）
     try { window.electronAPI?.recoveryEnd?.(); } catch (e) { /* ignore */ }
@@ -191,6 +192,7 @@ export const useRecording = (modelStatus) => {
         savedMicId = (await window.electronAPI?.getSetting?.('mic_device_id', '')) || '';
         agcOn = (await window.electronAPI?.getSetting?.('mic_auto_gain', true)) !== false;
       } catch (e) { /* 讀不到就用預設 */ }
+      if (stale()) return;
 
       const audioConstraints = {
         sampleRate: 16000,
@@ -210,6 +212,7 @@ export const useRecording = (modelStatus) => {
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
       } catch (err) {
+        if (stale()) return;
         // 指定的麥克風不在了（拔掉 / 換 USB 孔）→ 退回系統預設，別讓錄音直接掛掉
         if (savedMicId) {
           if (window.electronAPI?.log) window.electronAPI.log('warn', `指定的麥克風不可用，改用預設（本次啟動後不再重試這顆）: ${err.message}`);
@@ -225,11 +228,9 @@ export const useRecording = (modelStatus) => {
       // 慢速退回路徑可能在使用者按下停止之後才回來 → 這裡一定要攔
       if (stale()) { abandon('getUserMedia 回來太晚'); return; }
 
-      // 更新狀態
-      if (micPermissionRef.current !== 'granted') {
-        micPermissionRef.current = 'granted';
-        setIsRecording(true);
-      }
+      // permissions.onchange 可能已先更新權限快取，此時仍須更新錄音狀態。
+      micPermissionRef.current = 'granted';
+      setIsRecording(true);
 
       streamRef.current = stream;
       pcmBufferRef.current = [];
@@ -389,16 +390,21 @@ export const useRecording = (modelStatus) => {
       }, 1000);
 
     } catch (err) {
+      if (stale()) { abandon('啟動已取消'); return; }
       setError(t('errors.cannotStartRecording', { error: err.message }));
       setIsRecording(false);
       cleanup();
+      window.electronAPI?.syncTypelessState?.(false);
     }
   }, [modelStatus.isReady, modelStatus.isLoading, modelStatus.error, cleanup, emitNotice, t]);
 
   // 停止录音
   const stopRecording = useCallback(async () => {
-    if (!isRecording) return;
+    const startedAt = recordStartedAtRef.current;
+    if (!isRecording || !startedAt) return;
 
+    // 在等待最後一批音訊前同步結束可取消的階段，避免 Esc 或重複停止清掉下一次錄音。
+    recordStartedAtRef.current = 0;
     setIsRecording(false);
     setIsProcessing(true);
 
@@ -415,7 +421,7 @@ export const useRecording = (modelStatus) => {
         const sanity = checkRecordingSanity(
           pcmBufferRef.current.reduce((n, a) => n + a.length, 0),
           audioContextRef.current?.sampleRate || 0,
-          Date.now() - (recordStartedAtRef.current || Date.now())
+          Date.now() - startedAt
         );
         if (!sanity.ok && sanity.reason !== 'too-short') {
           if (window.electronAPI?.log) {
@@ -723,6 +729,8 @@ export const useRecording = (modelStatus) => {
 
   // 取消录音
   const cancelRecording = useCallback(() => {
+    // 等待麥克風授權時也能取消；閒置或已開始處理音訊時忽略。
+    if (!recordStartedAtRef.current) return false;
     stopPrecogTimer();
     if (precogRef.current.active) {
       precogRef.current.active = false;
@@ -732,6 +740,7 @@ export const useRecording = (modelStatus) => {
     setIsRecording(false);
     setIsProcessing(false);
     setError(null);
+    return true;
   }, [cleanup, stopPrecogTimer]);
 
   // 获取录音权限状态

@@ -1,5 +1,36 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from '../i18n';
+
+export const isMac = window.electronAPI?.platform === 'darwin';
+
+export function recordingTriggerLabel(id, t) {
+  if (isMac && id === 'fn') return 'Fn';
+  if (id === 'altRight') return t(isMac ? 'settings.typelessTriggerOption' : 'settings.typelessTriggerAltRight');
+  if (id === 'ctrlRight') return t('settings.typelessTriggerCtrlRight');
+  if (['f8', 'f9', 'f10'].includes(id)) return id.toUpperCase();
+  return t(isMac ? 'settings.typelessTriggerOption' : 'panel.hotkeyName');
+}
+
+export function useRecordingTrigger(t) {
+  const [trigger, setTrigger] = useState('default');
+  useEffect(() => {
+    let pending = true;
+    const api = window.electronAPI;
+    api?.getSetting('typeless_trigger', 'default').then(value => {
+      if (pending) setTrigger(value);
+    }).catch(() => {});
+    const unsubscribe = api?.onSettingChanged(({ key, value }) => {
+      if (key !== 'typeless_trigger') return;
+      pending = false;
+      setTrigger(value);
+    });
+    return () => {
+      pending = false;
+      unsubscribe?.();
+    };
+  }, []);
+  return { label: recordingTriggerLabel(trigger, t), usingFn: isMac && trigger === 'fn' };
+}
 
 /**
  * 热键管理Hook
@@ -7,13 +38,10 @@ import { useTranslation } from '../i18n';
  */
 export const useHotkey = () => {
   const { t } = useTranslation();
-  // 錄音熱鍵已統一為 TypeLess「右 Alt / 右 Ctrl」（單擊切換），由 TypelessManager 處理
-  const [hotkey, setHotkey] = useState('右 Alt / 右 Ctrl');
+  const { label: trigger } = useRecordingTrigger(t);
+  const [hotkey, setHotkey] = useState(null);
   const [isRegistered, setIsRegistered] = useState(false);
   const registeredHotkeyRef = useRef(null); // 跟踪已注册的热键
-
-  // 錄音熱鍵已統一固定為「右 Alt」（TypeLess），不再從設定動態載入覆蓋顯示。
-  // （舊邏輯會抓「目前註冊的快捷鍵」，移除 toggle-recording 後會誤抓到 Escape 等）
 
   // 移除F2双击相关的复杂逻辑，专注于传统热键
 
@@ -85,9 +113,8 @@ export const useHotkey = () => {
   };
 
   return {
-    // 已固定為中文鍵名（右 Alt / 右 Ctrl），直接顯示（不經過 Mac 取向的 formatHotkey）
-    hotkey: hotkey.includes('右') ? t('panel.hotkeyName') : formatHotkey(hotkey),
-    rawHotkey: hotkey,
+    hotkey: hotkey ? formatHotkey(hotkey) : trigger,
+    rawHotkey: hotkey || trigger,
     isRegistered,
     registerHotkey,
     unregisterHotkey,
