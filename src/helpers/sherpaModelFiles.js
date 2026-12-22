@@ -12,9 +12,21 @@ let globalModelCheckCache = null;
 let globalModelCheckTime = 0;
 const GLOBAL_CACHE_TIME = 2000; // 2秒緩存
 
+// 模型名稱與下載來源：JS 這邊只寫在這裡。
+// （Python 端 sherpa_server.py / download_all_models.py 與 package.json 的 extraResources 各有一份，改名時要一起改。）
+const RELEASE_BASE = "https://github.com/k2-fsa/sherpa-onnx/releases/download";
+const MODELS_DIR_NAME = "poc-sherpa";
+const ASR_MODEL_NAME = "sherpa-onnx-paraformer-zh-2023-09-14";
+const ASR_MODEL_CONFIG = {
+  name: ASR_MODEL_NAME,
+  expected_size: 223 * 1024 * 1024, // 約 223MB
+  required_files: ["model.int8.onnx", "tokens.txt"],
+};
+const STREAMING_MODEL_NAME = "sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20";
+
 const STREAMING_MODEL_CONFIG = {
-  name: "sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20",
-  url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20.tar.bz2",
+  name: STREAMING_MODEL_NAME,
+  url: `${RELEASE_BASE}/asr-models/${STREAMING_MODEL_NAME}.tar.bz2`,
   required_files: [
     "encoder-epoch-99-avg-1.onnx",
     "decoder-epoch-99-avg-1.onnx",
@@ -31,18 +43,18 @@ class SherpaModelFiles {
     // 打包版：模型隨安裝檔放在 resources/sherpa-backend/poc-sherpa
     if (process.resourcesPath) {
       candidates.push(
-        path.join(process.resourcesPath, "sherpa-backend", "poc-sherpa", name)
+        path.join(process.resourcesPath, "sherpa-backend", MODELS_DIR_NAME, name)
       );
     }
     // 首次下載的位置：userData/models/poc-sherpa
     try {
       const userData = require("electron").app.getPath("userData");
-      candidates.push(path.join(userData, "models", "poc-sherpa", name));
+      candidates.push(path.join(userData, "models", MODELS_DIR_NAME, name));
     } catch (e) {
       /* 非 Electron 環境忽略 */
     }
     // 開發 / 後備：項目內 poc-sherpa、使用者快取
-    candidates.push(path.join(__dirname, "..", "..", "poc-sherpa", name));
+    candidates.push(path.join(__dirname, "..", "..", MODELS_DIR_NAME, name));
     candidates.push(path.join(os.homedir(), ".cache", "sherpa-onnx", name));
 
     for (const candidate of candidates) {
@@ -57,7 +69,7 @@ class SherpaModelFiles {
     }
 
     // 默認返回 poc-sherpa 路徑（可能需要下載）
-    return path.join(__dirname, "..", "..", "poc-sherpa", name);
+    return path.join(__dirname, "..", "..", MODELS_DIR_NAME, name);
   }
 
   getUserDataPath() {
@@ -73,7 +85,7 @@ class SherpaModelFiles {
 
   getStreamingModelTargetPath() {
     const userData = this.getUserDataPath();
-    return path.join(userData, "models", "poc-sherpa", this.streamingModelConfig.name);
+    return path.join(userData, "models", MODELS_DIR_NAME, this.streamingModelConfig.name);
   }
 
   getStreamingModelSearchPaths() {
@@ -82,7 +94,7 @@ class SherpaModelFiles {
     // 打包版：串流模型隨安裝檔放在 resources/sherpa-backend/poc-sherpa。
     if (process.resourcesPath) {
       candidates.push(
-        path.join(process.resourcesPath, "sherpa-backend", "poc-sherpa", name)
+        path.join(process.resourcesPath, "sherpa-backend", MODELS_DIR_NAME, name)
       );
     }
     try {
@@ -90,7 +102,7 @@ class SherpaModelFiles {
     } catch (error) {
       // Non-Electron tests or early startup can still use project fallback.
     }
-    candidates.push(path.join(this.projectRoot, "poc-sherpa", name));
+    candidates.push(path.join(this.projectRoot, MODELS_DIR_NAME, name));
     return candidates;
   }
 
@@ -104,7 +116,7 @@ class SherpaModelFiles {
     try {
       return this.getStreamingModelTargetPath();
     } catch (error) {
-      return path.join(this.projectRoot, "poc-sherpa", this.streamingModelConfig.name);
+      return path.join(this.projectRoot, MODELS_DIR_NAME, this.streamingModelConfig.name);
     }
   }
 
@@ -152,27 +164,34 @@ class SherpaModelFiles {
 
     const targetRoot = path.dirname(this.getStreamingModelTargetPath());
     await fs.promises.mkdir(targetRoot, { recursive: true });
-    // 壓縮檔放目標資料夾同層：放 tmpdir 時若與 userData 不同磁碟，
-    // extractTarBz2 算出的相對路徑會帶磁碟代號（C:），又會踩到 tar 把冒號
-    // 當遠端主機的地雷。同層最穩，解壓完就刪。
-    const tarPath = path.join(targetRoot, `${this.streamingModelConfig.name}-${crypto.randomUUID()}.tar.bz2`);
+    await this._downloadAndExtract(this.streamingModelConfig, targetRoot, {
+      onDownloadProgress: progressCallback,
+      onExtracting: () => progressCallback?.({ stage: "extracting", model: "streaming", progress: 100 }),
+    });
+    progressCallback?.({ stage: "verifying", model: "streaming", progress: 100 });
+    const checkResult = await this.checkStreamingModelFiles();
+    if (!checkResult.models_downloaded) {
+      return {
+        success: false,
+        error: `Streaming model download incomplete: ${checkResult.details.missing_files.join(", ")}`,
+        ...checkResult,
+      };
+    }
+    return { success: true, model_path: checkResult.details.model_path };
+  }
 
+  // 下載一個 .tar.bz2 到 root 並解壓在 root，壓縮檔用完（成功或失敗）就刪。
+  // 壓縮檔一定放在解壓目標同一層：放 tmpdir 時若與 userData 不同磁碟，
+  // extractTarBz2 算出的相對路徑會帶磁碟代號（C:），又會踩到 tar 把冒號
+  // 當遠端主機的地雷。
+  async _downloadAndExtract({ name, url }, root, { onDownloadProgress = null, onExtracting = null } = {}) {
+    const tarPath = path.join(root, `${name}-${crypto.randomUUID()}.tar.bz2`);
     try {
-      await this.downloadFile(this.streamingModelConfig.url, tarPath, progressCallback);
-      progressCallback?.({ stage: "extracting", model: "streaming", progress: 100 });
-      await this.extractTarBz2(tarPath, targetRoot);
-      progressCallback?.({ stage: "verifying", model: "streaming", progress: 100 });
-      const checkResult = await this.checkStreamingModelFiles();
-      if (!checkResult.models_downloaded) {
-        return {
-          success: false,
-          error: `Streaming model download incomplete: ${checkResult.details.missing_files.join(", ")}`,
-          ...checkResult,
-        };
-      }
-      return { success: true, model_path: checkResult.details.model_path };
+      await this.downloadFile(url, tarPath, onDownloadProgress);
+      onExtracting?.();
+      await this.extractTarBz2(tarPath, root);
     } finally {
-      // 要 await：壓縮檔現在跟模型放在同一層，不等它刪完就回傳的話，
+      // 要 await：壓縮檔跟模型放在同一層，不等它刪完就回傳的話，
       // 使用者剛好去看模型資料夾會看到一個幾百 MB 的殘骸。
       await fs.promises.unlink(tarPath).catch(() => {});
     }
@@ -419,14 +438,14 @@ class SherpaModelFiles {
   // 首次啟動要下載的核心模型（lite 版安裝檔不內建模型，靠這裡補齊）。
   // 來源與 download_all_models.py 相同，都是 sherpa-onnx 官方 release。
   getCoreModelSpecs() {
-    const BASE = "https://github.com/k2-fsa/sherpa-onnx/releases/download";
+    const BASE = RELEASE_BASE;
     return [
       // required：沒有就不能用，首次啟動必須等它下載完（約 225MB）
       {
         id: "asr",
         label: "離線辨識 Paraformer",
-        url: `${BASE}/asr-models/sherpa-onnx-paraformer-zh-2023-09-14.tar.bz2`,
-        folder: "sherpa-onnx-paraformer-zh-2023-09-14",
+        url: `${BASE}/asr-models/${ASR_MODEL_NAME}.tar.bz2`,
+        folder: ASR_MODEL_NAME,
         keyFile: "model.int8.onnx",
         required: true,
       },
@@ -465,15 +484,9 @@ class SherpaModelFiles {
       try {
         const folderPath = path.join(root, spec.folder);
         if (fs.existsSync(path.join(folderPath, spec.keyFile))) continue;
-        const tarPath = path.join(root, `${spec.folder}-${crypto.randomUUID()}.tar.bz2`);
-        try {
-          this.logger.info && this.logger.info(`背景下載補充模型：${spec.label}`);
-          await this.downloadFile(spec.url, tarPath, null);
-          await this.extractTarBz2(tarPath, root);
-          this.logger.info && this.logger.info(`補充模型完成：${spec.label}`);
-        } finally {
-          await fs.promises.unlink(tarPath).catch(() => {});
-        }
+        this.logger.info && this.logger.info(`背景下載補充模型：${spec.label}`);
+        await this._downloadAndExtract({ name: spec.folder, url: spec.url }, root);
+        this.logger.info && this.logger.info(`補充模型完成：${spec.label}`);
       } catch (e) {
         this.logger.warn && this.logger.warn(`補充模型下載失敗：${spec.label}`, { message: e.message });
       }
@@ -483,7 +496,7 @@ class SherpaModelFiles {
   // 模型下載的落點：userData/models/poc-sherpa（本來就是 getModelCachePath 的搜尋路徑之一）
   getDownloadedModelsRoot() {
     const userData = require("electron").app.getPath("userData");
-    return path.join(userData, "models", "poc-sherpa");
+    return path.join(userData, "models", MODELS_DIR_NAME);
   }
 
   async downloadModels(progressCallback = null) {
@@ -529,21 +542,15 @@ class SherpaModelFiles {
         const folderPath = path.join(root, spec.folder);
         if (fs.existsSync(path.join(folderPath, spec.keyFile))) { report("verifying", 100); continue; }
 
-        // 壓縮檔放在目標資料夾裡：跨磁碟時 path.relative 會算出帶冒號的路徑，
-        // 又會踩到上面那個 tar 的地雷。放同一層最穩，解壓完就刪掉。
-        const tarPath = path.join(root, `${spec.folder}-${crypto.randomUUID()}.tar.bz2`);
-        try {
-          report("downloading", 0);
-          await this.downloadFile(spec.url, tarPath, (p) => report("downloading", p?.progress ?? 0));
-          report("extracting", 100);
-          await this.extractTarBz2(tarPath, root);
-          if (!fs.existsSync(path.join(folderPath, spec.keyFile))) {
-            throw new Error(`解壓後缺少關鍵檔案：${spec.folder}/${spec.keyFile}`);
-          }
-          report("verifying", 100);
-        } finally {
-          await fs.promises.unlink(tarPath).catch(() => {});
+        report("downloading", 0);
+        await this._downloadAndExtract({ name: spec.folder, url: spec.url }, root, {
+          onDownloadProgress: (p) => report("downloading", p?.progress ?? 0),
+          onExtracting: () => report("extracting", 100),
+        });
+        if (!fs.existsSync(path.join(folderPath, spec.keyFile))) {
+          throw new Error(`解壓後缺少關鍵檔案：${spec.folder}/${spec.keyFile}`);
         }
+        report("verifying", 100);
       }
 
       this._clearModelCache(); // 下載完要重查，否則會讀到「尚未下載」的舊快取
@@ -576,4 +583,4 @@ class SherpaModelFiles {
   }
 }
 
-module.exports = { SherpaModelFiles, STREAMING_MODEL_CONFIG };
+module.exports = { SherpaModelFiles, ASR_MODEL_CONFIG, STREAMING_MODEL_CONFIG };

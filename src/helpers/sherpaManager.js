@@ -5,7 +5,7 @@ const path = require("path");
 const crypto = require("crypto");
 const os = require("os");
 const PythonResolver = require("./pythonResolver");
-const { SherpaModelFiles, STREAMING_MODEL_CONFIG } = require("./sherpaModelFiles");
+const { SherpaModelFiles, ASR_MODEL_CONFIG, STREAMING_MODEL_CONFIG } = require("./sherpaModelFiles");
 
 // 模型檔的檢查、下載、解壓在 sherpaModelFiles.js（父類別）；這裡管後端程序與辨識指令。
 class SherpaManager extends SherpaModelFiles {
@@ -27,11 +27,7 @@ class SherpaManager extends SherpaModelFiles {
     this.modelsDownloaded = null;
 
     // Sherpa-ONNX 模型配置（比 FunASR 簡單得多）
-    this.modelConfig = {
-      name: "sherpa-onnx-paraformer-zh-2023-09-14",
-      expected_size: 223 * 1024 * 1024, // 約 223MB
-      required_files: ["model.int8.onnx", "tokens.txt"],
-    };
+    this.modelConfig = { ...ASR_MODEL_CONFIG, required_files: [...ASR_MODEL_CONFIG.required_files] };
     this.streamingModelConfig = STREAMING_MODEL_CONFIG;
   }
 

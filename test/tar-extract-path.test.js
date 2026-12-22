@@ -100,7 +100,8 @@ test("下載的壓縮檔放在模型目錄底下，不放 tmpdir（跨磁碟會�
     .split("\n")
     .filter((line) => /const tarPath\s*=/.test(line));
 
-  assert.ok(tarPathAssignments.length >= 2, "找不到 tarPath 的賦值，測試需要更新");
+  // 三處下載共用 _downloadAndExtract，壓縮檔路徑只在那一處產生
+  assert.equal(tarPathAssignments.length, 1, "tarPath 的賦值應該只有一處，測試需要更新");
   for (const line of tarPathAssignments) {
     assert.ok(
       !line.includes("os.tmpdir()"),
