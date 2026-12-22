@@ -495,21 +495,13 @@ async function startApp() {
     logger.error("创建主窗口时出错:", error);
   }
 
-  // 创建控制面板窗口
-  try {
-    logger.info('创建控制面板窗口...');
-    await windowManager.createControlPanelWindow();
-    logger.info('控制面板窗口创建成功');
-  } catch (error) {
-    logger.error("创建控制面板窗口时出错:", error);
-  }
+  // 控制面板不在開機時建立：它是一個隱藏的、把整個 App 再載一次的視窗，
+  // 沒有任何畫面會打開它，卻常駐多一個 renderer（量過約 +200 MB 工作集）。
+  // 真的要用時 windowManager.showControlPanel() 會當場建立。
 
   // 设置托盘
   logger.info('设置系统托盘...');
-  trayManager.setWindows(
-    windowManager.mainWindow,
-    windowManager.controlPanelWindow
-  );
+  trayManager.setWindows(windowManager.mainWindow, null);
   trayManager.setWindowManager(windowManager);
   trayManager.setCreateControlPanelCallback(() =>
     windowManager.createControlPanelWindow()

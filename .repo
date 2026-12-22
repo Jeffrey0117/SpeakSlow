@@ -1,0 +1,12 @@
+{
+  "repo": 1,
+  "name": "SpeakSlow",
+  "what": "聲聲慢：按住快捷鍵講中文，放開後字就貼進你正在用的程式；常駐在系統匣的 Electron 桌面工具，辨識全部在本機跑（sherpa-onnx）。",
+  "kind": "app",
+  "work": {
+    "guide": "AGENTS.md",
+    "run": "npm run dev",
+    "test": "npm test",
+    "build": "npm run dist:win"
+  }
+}

@@ -2,7 +2,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 S = 1024
-FONT = "src/fonts/GenWanMin2TC-M.otf"
+FONT = "fonts-src/GenWanMin2TC-M.otf"
 CHAR = "聲"
 C1 = np.array([74, 222, 128])   # 亮綠 #4ADE80
 C2 = np.array([5, 150, 105])    # 翡翠深綠 #059669

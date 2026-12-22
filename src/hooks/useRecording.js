@@ -1,7 +1,8 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { checkRecordingSanity } from "../utils/recordingSanity.mjs";
 import { classifyEmptyTranscription } from "../utils/micSignal.mjs";
-import { convertText, useTranslation } from '../i18n';
+import { finishTranscription } from "../utils/finishTranscription.mjs";
+import { convertText, prewarmConverter, useTranslation } from '../i18n';
 
 /**
  * 录音功能Hook
@@ -147,6 +148,7 @@ export const useRecording = (modelStatus) => {
     const mySession = ++sessionRef.current;
     recordStartedAtRef.current = Date.now();
     sessionPeakRef.current = null; // 新的一次錄音，峰值重新量
+    prewarmConverter(); // 講話的這幾秒把簡繁轉換器備好，講完不用等
     // 已經建出來但還沒交給 ref 的資源，放棄時要自己收掉
     let localStream = null;
     let localContext = null;
@@ -526,7 +528,7 @@ export const useRecording = (modelStatus) => {
           const shouldConvert = await window.electronAPI.getSetting('convert_transcription', true);
 
           if (shouldConvert && (targetLang === 'zh-TW' || targetLang === 'zh-CN')) {
-            raw_text = convertText(raw_text, targetLang);
+            raw_text = await convertText(raw_text, targetLang);
           }
 
           // 套用字典替換（校正專有名詞）
@@ -556,93 +558,43 @@ export const useRecording = (modelStatus) => {
             window.onTranscriptionComplete({ ...transcriptionResult, text: raw_text, enhanced_by_ai: false });
           }
 
-          // 异步处理AI优化和保存（只保存一次）
+          // AI 優化（有開才跑）→ 把字交出去貼上 → 存進歷史。
+          // 不在這裡 await：processAudio 先回去，收尾在背景跑；順序見 finishTranscription。
           setIsOptimizing(true);
-          setTimeout(async () => {
+          const log = (level, ...args) => window.electronAPI?.log?.(level, ...args);
+          (async () => {
             try {
               // 从设置中读取是否启用AI优化（默认关闭）
               const useAI = await window.electronAPI.getSetting('enable_ai_optimization', false);
 
-              let finalData = { ...transcriptionData };
-
-              if (useAI) {
-                try {
-                  if (window.electronAPI && window.electronAPI.log) {
-                    window.electronAPI.log('info', '开始AI文本优化:', raw_text.substring(0, 50) + '...');
-                  }
-                  
-                  const result = await window.electronAPI.processText(raw_text, 'optimize');
-
-                  if (result && result.success) {
-                    let processed_text = result.text;
-
-                    // AI 輸出也依介面語言做簡繁轉換
-                    if (shouldConvert && (targetLang === 'zh-TW' || targetLang === 'zh-CN')) {
-                      processed_text = convertText(processed_text, targetLang);
-                    }
-
-                    finalData.processed_text = processed_text;
-                    // 如果AI优化后的文本与原始文本不同，则将优化后的文本作为主文本
-                    if (processed_text && processed_text.trim() !== raw_text.trim()) {
-                      finalData.text = processed_text;
-                    }
-                    if (window.electronAPI && window.electronAPI.log) {
-                      window.electronAPI.log('info', 'AI文本优化成功', processed_text.substring(0, 50) + '...');
-                    }
-                  } else {
-                    if (window.electronAPI && window.electronAPI.log) {
-                      window.electronAPI.log('error', 'AI文本优化失败:', result);
-                    }
-                  }
-                } catch (err) {
-                  if (window.electronAPI && window.electronAPI.log) {
-                    window.electronAPI.log('error', 'AI文本优化捕获到错误:', err);
-                  }
+              const optimize = async () => {
+                log('info', '开始AI文本优化:', raw_text.substring(0, 50) + '...');
+                const result = await window.electronAPI.processText(raw_text, 'optimize');
+                if (!result || !result.success) {
+                  log('error', 'AI文本优化失败:', result);
+                  return null;
                 }
-              }
+                // AI 輸出也依介面語言做簡繁轉換
+                const shouldConvertAI = shouldConvert && (targetLang === 'zh-TW' || targetLang === 'zh-CN');
+                const processed = shouldConvertAI ? await convertText(result.text, targetLang) : result.text;
+                log('info', 'AI文本优化成功', String(processed).substring(0, 50) + '...');
+                return processed;
+              };
 
-              // 保存转录数据（只保存一次）
-              if (window.electronAPI) {
-                if (window.electronAPI && window.electronAPI.log) {
-                  window.electronAPI.log('info', '准备保存转录数据:', finalData);
-                }
-                const savedResult = await window.electronAPI.saveTranscription(finalData);
-                if (window.electronAPI && window.electronAPI.log) {
-                  window.electronAPI.log('info', '转录数据保存成功:', savedResult);
-                }
-
-                // 通知UI更新并触发复制操作
-                if (useAI && finalData.processed_text && finalData.processed_text !== raw_text) {
-                  // 有AI优化结果时
-                  const enhancedResult = {
-                    ...transcriptionResult,
-                    text: finalData.processed_text,
-                    processed_text: finalData.processed_text,
-                    enhanced_by_ai: true,
-                  };
-                  if (window.onAIOptimizationComplete) {
-                    window.onAIOptimizationComplete(enhancedResult);
-                  }
-                } else {
-                  // 没有AI优化或AI优化失败时，使用原始文本
-                  const finalResult = {
-                    ...transcriptionResult,
-                    text: raw_text,
-                    enhanced_by_ai: false,
-                  };
-                  if (window.onAIOptimizationComplete) {
-                    window.onAIOptimizationComplete(finalResult);
-                  }
-                }
-              }
+              await finishTranscription({
+                transcriptionData,
+                optimize: useAI ? optimize : null,
+                // 通知UI更新并触发贴上
+                deliver: (result) => window.onAIOptimizationComplete?.({ ...transcriptionResult, ...result }),
+                save: (finalData) => window.electronAPI.saveTranscription(finalData),
+                onError: (stage, err) => log('error', `转录收尾失败（${stage}）:`, err?.message || String(err)),
+              });
             } catch (err) {
-              if (window.electronAPI && window.electronAPI.log) {
-                window.electronAPI.log('error', '处理和保存转录时出错:', err);
-              }
+              log('error', '处理和保存转录时出错:', err?.message || String(err));
             } finally {
               setIsOptimizing(false);
             }
-          }, 100);
+          })();
 
           return { ...transcriptionResult, enhanced_by_ai: false };
         } else {

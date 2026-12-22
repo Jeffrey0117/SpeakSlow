@@ -1,11 +1,30 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
+import fs from 'fs'
+
+// 畫面只用得到 assets/ 裡的這幾個檔。整個資料夾當 publicDir 的話，README 用的
+// demo.gif、截圖、圖示原始檔（約 5.6 MB）會被複製進 dist，再跟 assets/ 一起被打包第二次。
+const PUBLIC_FILES = ['icon.png']
+
+const copyPublicFiles = () => ({
+  name: 'copy-public-files',
+  apply: 'build',
+  closeBundle() {
+    for (const file of PUBLIC_FILES) {
+      fs.copyFileSync(
+        path.resolve(__dirname, '../assets', file),
+        path.resolve(__dirname, 'dist', file)
+      )
+    }
+  }
+})
 
 // https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [
-    react()
+    react(),
+    copyPublicFiles()
   ],
   
   // 开发服务器配置
@@ -97,8 +116,8 @@ export default defineConfig({
   // 基础路径配置
   base: './',
   
-  // 公共目录
-  publicDir: '../assets',
+  // 公共目录：開發時直接供應 assets/；打包時只複製 PUBLIC_FILES（見上）
+  publicDir: command === 'serve' ? '../assets' : false,
   
   // 清除控制台
   clearScreen: false,
@@ -112,4 +131,4 @@ export default defineConfig({
     host: 'localhost',
     strictPort: true
   }
-})
+}))

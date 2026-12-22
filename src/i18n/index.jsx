@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, createContext, useContext } from 'react';
-import * as OpenCC from 'opencc-js';
+import { createLazyConverter } from '../utils/lazyConverter.mjs';
 import zhCN from './zh-CN';
 import zhTW from './zh-TW';
 import en from './en';
@@ -11,11 +11,11 @@ const resources = {
   'en': en
 };
 
-// 创建简体转繁体转换器
-const s2tConverter = OpenCC.Converter({ from: 'cn', to: 'tw' });
-
-// 创建繁体转简体转换器
-const t2sConverter = OpenCC.Converter({ from: 'tw', to: 'cn' });
+// 簡繁轉換器：opencc-js 有 1.2 MB，用到才載入（見 utils/lazyConverter.mjs）
+const converter = createLazyConverter(
+  () => import('opencc-js'),
+  (err) => window.electronAPI?.log?.('error', '簡繁轉換器載入失敗:', err?.message || String(err))
+);
 
 // 语言上下文
 const LanguageContext = createContext(null);
@@ -45,19 +45,11 @@ const translate = (key, lang, params = {}) => {
   return result;
 };
 
-// 简繁转换函数
-export const convertText = (text, targetLang) => {
-  if (!text) return text;
+// 简繁转换函数（非同步：第一次會載入轉換器；其他語言如 'en' 直接回原文）
+export const convertText = (text, targetLang) => converter.convertText(text, targetLang);
 
-  if (targetLang === 'zh-TW') {
-    return s2tConverter(text);
-  } else if (targetLang === 'zh-CN') {
-    return t2sConverter(text);
-  }
-
-  // 其他语言（如 'en'）不做简繁转换，直接返回原文
-  return text;
-};
+// 開始錄音時呼叫：講話的那幾秒把轉換器備好，講完不用等
+export const prewarmConverter = () => converter.prewarm();
 
 // useTranslation Hook
 export const useTranslation = () => {

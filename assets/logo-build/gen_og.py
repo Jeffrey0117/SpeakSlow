@@ -12,13 +12,13 @@ grad = (C1[None, None, :] * (1 - t[..., None]) + C2[None, None, :] * t[..., None
 img = Image.fromarray(grad, "RGB").convert("RGBA")
 
 # 右側超大「聲」浮水印（低調）
-wm_font = ImageFont.truetype("src/fonts/GenWanMin2TC-M.otf", 620)
+wm_font = ImageFont.truetype("fonts-src/GenWanMin2TC-M.otf", 620)
 wm = Image.new("RGBA", (W, H), (0, 0, 0, 0))
 ImageDraw.Draw(wm).text((W - 540, -40), "聲", font=wm_font, fill=(255, 255, 255, 26))
 img = Image.alpha_composite(img, wm)
 
 d = ImageDraw.Draw(img)
-gen = lambda s: ImageFont.truetype("src/fonts/GenWanMin2TC-M.otf", s)
+gen = lambda s: ImageFont.truetype("fonts-src/GenWanMin2TC-M.otf", s)
 hun = lambda s: ImageFont.truetype("src/fonts/jf-openhuninn-2.1.ttf", s)
 
 X = 80

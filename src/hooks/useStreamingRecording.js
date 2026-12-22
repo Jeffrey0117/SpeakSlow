@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useModelStatus } from './useModelStatus';
-import { convertText, useTranslation } from '../i18n';
+import { convertText, prewarmConverter, useTranslation } from '../i18n';
 
 /**
  * 串流錄音功能 Hook
@@ -102,6 +102,9 @@ export const useStreamingRecording = () => {
       setPartialText('');
       setFullText('');
       setIsInitializing(true);
+
+      // 講話的這幾秒把簡繁轉換器備好，講完不用等
+      prewarmConverter();
 
       // 檢查 Sherpa 是否就緒
       if (!modelStatus.isReady) {
@@ -316,7 +319,7 @@ export const useStreamingRecording = () => {
           const shouldConvert = await window.electronAPI.getSetting('convert_transcription', true);
 
           if (shouldConvert && (targetLang === 'zh-TW' || targetLang === 'zh-CN')) {
-            finalText = convertText(finalText, targetLang);
+            finalText = await convertText(finalText, targetLang);
           }
 
           setFullText(finalText);
