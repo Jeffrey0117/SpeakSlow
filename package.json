@@ -92,6 +92,9 @@
     "sonner": "^2.0.8",
     "uiohook-napi": "^1.5.5"
   },
+  "overrides": {
+    "semver@^7.0.0": "^7.8.6"
+  },
   "build": {
     "appId": "com.speakslow.app",
     "productName": "SpeakSlow",

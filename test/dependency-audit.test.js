@@ -16,6 +16,7 @@ const FLOORS = [
   ["picomatch", 2, "2.3.2", "GHSA-c2c7-rcm5-vvqj ReDoS"],
   ["brace-expansion", 1, "1.1.21", "GHSA-f886-m6hf-6m8v 展開時卡死"],
   ["brace-expansion", 2, "2.1.7", "GHSA-f886-m6hf-6m8v 展開時卡死"],
+  ["semver", 7, "7.8.6", "GHSA-rfgr-cjwv-66j6 範圍解析 ReDoS（隨 electron-updater 進安裝檔）"],
 ];
 
 const parse = (v) => v.split("-")[0].split(".").map(Number);
