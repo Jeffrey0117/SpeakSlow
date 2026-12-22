@@ -82,6 +82,10 @@ async function record(nodeEnv) {
   const electron = fakeElectron(log);
   const realLoad = Module._load;
   const savedEnv = process.env.NODE_ENV;
+  // 有些選項看作業系統（例如 skipTaskbar 只在 Windows 開）；存檔是 Windows 的樣子，
+  // 所以在哪台機器跑都當成 Windows 來錄
+  const savedPlatform = Object.getOwnPropertyDescriptor(process, "platform");
+  Object.defineProperty(process, "platform", { value: "win32", configurable: true });
   const savedLog = console.log;
   Module._load = function (request, ...rest) {
     return request === "electron" ? electron : realLoad.call(this, request, ...rest);
@@ -103,6 +107,7 @@ async function record(nodeEnv) {
   } finally {
     Module._load = realLoad;
     console.log = savedLog;
+    Object.defineProperty(process, "platform", savedPlatform);
     if (savedEnv === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = savedEnv;
   }
