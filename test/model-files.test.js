@@ -197,6 +197,8 @@ test("downloadFile：跟著轉址走", async () => {
   await manager.downloadFile("https://example.test/a", dest);
 
   assert.deepEqual(seen, ["https://example.test/a", "https://example.test/real"]);
+  // 轉址前那個空檔要先關好、刪掉，才用同一個路徑寫第二次。
+  // 沒等的話 Windows 上偶爾會 EPERM（整套測試一起跑時大約六次中一次）。
   assert.equal(fs.readFileSync(dest, "utf8"), "ok");
 });
 

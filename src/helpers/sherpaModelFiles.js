@@ -213,9 +213,15 @@ class SherpaModelFiles {
       const file = fs.createWriteStream(destPath);
       const request = this.httpsGet(url, (response) => {
         if (response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
-          file.close();
-          fs.promises.unlink(destPath).catch(() => {});
-          this.downloadFile(response.headers.location, destPath, progressCallback).then(resolve, reject);
+          // 轉址後用同一個路徑重新下載：要等這次的空檔「關好、刪掉」才開始，
+          // 否則 Windows 上新檔會撞到還在刪除中的舊檔（EPERM），下載無故失敗。
+          file.close(() => {
+            fs.promises
+              .unlink(destPath)
+              .catch(() => {})
+              .then(() => this.downloadFile(response.headers.location, destPath, progressCallback))
+              .then(resolve, reject);
+          });
           return;
         }
         if (response.statusCode !== 200) {
