@@ -5,6 +5,7 @@ import { toast, Toaster } from "sonner";
 import { Settings, Save, Eye, EyeOff, X, Loader2, TestTube, CheckCircle, XCircle, Mic, Shield, Globe, Keyboard, Sparkles, BookText, Tag, History, Info, Heart, Smile } from "lucide-react";
 import { usePermissions } from "./hooks/usePermissions";
 import PermissionCard from "./components/ui/permission-card";
+import { ToggleSwitch } from "./components/ui/toggle-switch";
 import HotkeySettings from "./components/HotkeySettings";
 import HotwordsManager from "./components/HotwordsManager";
 import DictionaryManager from "./components/DictionaryManager";
@@ -818,22 +819,10 @@ const SettingsPage = () => {
                       {t('settings.micAgcDesc')}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={settings.mic_auto_gain !== false}
-                    onClick={() => handleToggleChange('mic_auto_gain', !(settings.mic_auto_gain !== false))}
-                    className={`${
-                      settings.mic_auto_gain !== false ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
-                    } relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`${
-                        settings.mic_auto_gain !== false ? 'translate-x-4' : 'translate-x-0'
-                      } inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out`}
-                    />
-                  </button>
+                  <ToggleSwitch
+                    checked={settings.mic_auto_gain !== false}
+                    onChange={(next) => handleToggleChange('mic_auto_gain', next)}
+                  />
                 </div>
 
                 {/* 錄音觸發鍵（issue #12：右 Alt/右 Ctrl 會跟其他軟體衝突，可換成不衝突的鍵） */}
@@ -883,22 +872,10 @@ const SettingsPage = () => {
                       {t('settings.autoFormatListsDesc')}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={settings.auto_format_lists === true}
-                    onClick={() => handleToggleChange('auto_format_lists', !(settings.auto_format_lists === true))}
-                    className={`${
-                      settings.auto_format_lists === true ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
-                    } relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`${
-                        settings.auto_format_lists === true ? 'translate-x-4' : 'translate-x-0'
-                      } inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out`}
-                    />
-                  </button>
+                  <ToggleSwitch
+                    checked={settings.auto_format_lists === true}
+                    onChange={(next) => handleToggleChange('auto_format_lists', next)}
+                  />
                 </div>
 
                 {/* 依停頓自動分行（issue #17）：講話頓一下思考不自動斷行，預設關 */}
@@ -911,22 +888,10 @@ const SettingsPage = () => {
                       {t('settings.autoLineBreakDesc')}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={settings.auto_line_break === true}
-                    onClick={() => handleToggleChange('auto_line_break', !(settings.auto_line_break === true))}
-                    className={`${
-                      settings.auto_line_break === true ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
-                    } relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`${
-                        settings.auto_line_break === true ? 'translate-x-4' : 'translate-x-0'
-                      } inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out`}
-                    />
-                  </button>
+                  <ToggleSwitch
+                    checked={settings.auto_line_break === true}
+                    onChange={(next) => handleToggleChange('auto_line_break', next)}
+                  />
                 </div>
 
                 {/* 保存錄音檔 + 保留期限（建議 1：省 SSD、避免無限增長） */}
@@ -939,22 +904,10 @@ const SettingsPage = () => {
                       {t('settings.saveAudioDesc')}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={settings.save_audio !== false}
-                    onClick={() => handleToggleChange('save_audio', !(settings.save_audio !== false))}
-                    className={`${
-                      settings.save_audio !== false ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
-                    } relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`${
-                        settings.save_audio !== false ? 'translate-x-4' : 'translate-x-0'
-                      } inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out`}
-                    />
-                  </button>
+                  <ToggleSwitch
+                    checked={settings.save_audio !== false}
+                    onChange={(next) => handleToggleChange('save_audio', next)}
+                  />
                 </div>
                 {settings.save_audio !== false && (
                   <div className="flex items-center justify-between gap-3">
@@ -1064,22 +1017,10 @@ const SettingsPage = () => {
                       {t('settings.convertTranscriptionDesc')}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={settings.convert_transcription}
-                    onClick={() => handleToggleChange('convert_transcription', !settings.convert_transcription)}
-                    className={`${
-                      settings.convert_transcription ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
-                    } relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`${
-                        settings.convert_transcription ? 'translate-x-4' : 'translate-x-0'
-                      } inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out`}
-                    />
-                  </button>
+                  <ToggleSwitch
+                    checked={settings.convert_transcription}
+                    onChange={(next) => handleToggleChange('convert_transcription', next)}
+                  />
                 </div>
 
                 {/* 通知开关 */}
@@ -1092,22 +1033,10 @@ const SettingsPage = () => {
                       {t('settings.notificationsDesc')}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={settings.enable_notifications}
-                    onClick={() => handleToggleChange('enable_notifications', !settings.enable_notifications)}
-                    className={`${
-                      settings.enable_notifications ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
-                    } relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`${
-                        settings.enable_notifications ? 'translate-x-4' : 'translate-x-0'
-                      } inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out`}
-                    />
-                  </button>
+                  <ToggleSwitch
+                    checked={settings.enable_notifications}
+                    onChange={(next) => handleToggleChange('enable_notifications', next)}
+                  />
                 </div>
 
                 {/* 串流辨識模式開關 */}
@@ -1135,22 +1064,10 @@ const SettingsPage = () => {
                       </p>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={settings.enable_streaming_mode}
-                    onClick={() => handleToggleChange('enable_streaming_mode', !settings.enable_streaming_mode)}
-                    className={`${
-                      settings.enable_streaming_mode ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
-                    } relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`${
-                        settings.enable_streaming_mode ? 'translate-x-4' : 'translate-x-0'
-                      } inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out`}
-                    />
-                  </button>
+                  <ToggleSwitch
+                    checked={settings.enable_streaming_mode}
+                    onChange={(next) => handleToggleChange('enable_streaming_mode', next)}
+                  />
                 </div>
 
               </div>
@@ -1202,22 +1119,10 @@ const SettingsPage = () => {
                       {t('settings.statsUploadDesc')}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={settings.stats_upload_enabled}
-                    onClick={() => handleToggleChange('stats_upload_enabled', !settings.stats_upload_enabled)}
-                    className={`${
-                      settings.stats_upload_enabled ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
-                    } cursor-pointer relative inline-flex h-5 w-9 flex-shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`${
-                        settings.stats_upload_enabled ? 'translate-x-4' : 'translate-x-0'
-                      } inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out`}
-                    />
-                  </button>
+                  <ToggleSwitch
+                    checked={settings.stats_upload_enabled}
+                    onChange={(next) => handleToggleChange('stats_upload_enabled', next)}
+                  />
                 </div>
 
                 <div className="flex items-center justify-between">
@@ -1229,22 +1134,10 @@ const SettingsPage = () => {
                       {t('settings.statsLeaderboardDesc')}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={settings.stats_leaderboard_optin}
-                    onClick={() => handleToggleChange('stats_leaderboard_optin', !settings.stats_leaderboard_optin)}
-                    className={`${
-                      settings.stats_leaderboard_optin ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
-                    } cursor-pointer relative inline-flex h-5 w-9 flex-shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`${
-                        settings.stats_leaderboard_optin ? 'translate-x-4' : 'translate-x-0'
-                      } inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out`}
-                    />
-                  </button>
+                  <ToggleSwitch
+                    checked={settings.stats_leaderboard_optin}
+                    onChange={(next) => handleToggleChange('stats_leaderboard_optin', next)}
+                  />
                 </div>
 
                 <div className="flex items-center justify-between">
@@ -1299,22 +1192,10 @@ const SettingsPage = () => {
                       {t('settings.alwaysOnTopDesc')}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={settings.window_always_on_top}
-                    onClick={() => handleToggleChange('window_always_on_top', !settings.window_always_on_top)}
-                    className={`${
-                      settings.window_always_on_top ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
-                    } relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`${
-                        settings.window_always_on_top ? 'translate-x-4' : 'translate-x-0'
-                      } inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out`}
-                    />
-                  </button>
+                  <ToggleSwitch
+                    checked={settings.window_always_on_top}
+                    onChange={(next) => handleToggleChange('window_always_on_top', next)}
+                  />
                 </div>
 
                 {/* 視窗透明度滑桿（迷你 / 一般面板共用） */}
@@ -1370,22 +1251,10 @@ const SettingsPage = () => {
                       {t('settings.launchAtLoginDesc')}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={settings.launch_at_login}
-                    onClick={() => handleToggleChange('launch_at_login', !settings.launch_at_login)}
-                    className={`${
-                      settings.launch_at_login ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
-                    } relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`${
-                        settings.launch_at_login ? 'translate-x-4' : 'translate-x-0'
-                      } inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out`}
-                    />
-                  </button>
+                  <ToggleSwitch
+                    checked={settings.launch_at_login}
+                    onChange={(next) => handleToggleChange('launch_at_login', next)}
+                  />
                 </div>
 
                 {/* 縮小到托盤開關 */}
@@ -1398,22 +1267,10 @@ const SettingsPage = () => {
                       {t('settings.minimizeToTrayDesc')}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={settings.minimize_to_tray}
-                    onClick={() => handleToggleChange('minimize_to_tray', !settings.minimize_to_tray)}
-                    className={`${
-                      settings.minimize_to_tray ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
-                    } relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`${
-                        settings.minimize_to_tray ? 'translate-x-4' : 'translate-x-0'
-                      } inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out`}
-                    />
-                  </button>
+                  <ToggleSwitch
+                    checked={settings.minimize_to_tray}
+                    onChange={(next) => handleToggleChange('minimize_to_tray', next)}
+                  />
                 </div>
 
                 {/* 關閉到托盤開關 */}
@@ -1426,22 +1283,10 @@ const SettingsPage = () => {
                       {t('settings.closeToTrayDesc')}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={settings.close_to_tray}
-                    onClick={() => handleToggleChange('close_to_tray', !settings.close_to_tray)}
-                    className={`${
-                      settings.close_to_tray ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
-                    } relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`${
-                        settings.close_to_tray ? 'translate-x-4' : 'translate-x-0'
-                      } inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out`}
-                    />
-                  </button>
+                  <ToggleSwitch
+                    checked={settings.close_to_tray}
+                    onChange={(next) => handleToggleChange('close_to_tray', next)}
+                  />
                 </div>
               </div>
             </div>
@@ -1483,22 +1328,10 @@ const SettingsPage = () => {
                       {t('settings.confirmBeforePasteDesc')}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={settings.confirm_before_paste}
-                    onClick={() => handleToggleChange('confirm_before_paste', !settings.confirm_before_paste)}
-                    className={`${
-                      settings.confirm_before_paste ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
-                    } cursor-pointer relative inline-flex h-5 w-9 flex-shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`${
-                        settings.confirm_before_paste ? 'translate-x-4' : 'translate-x-0'
-                      } inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out`}
-                    />
-                  </button>
+                  <ToggleSwitch
+                    checked={settings.confirm_before_paste}
+                    onChange={(next) => handleToggleChange('confirm_before_paste', next)}
+                  />
                 </div>
 
                 {/* 貼上後自動送出開關（完全信任模式） */}
@@ -1511,22 +1344,11 @@ const SettingsPage = () => {
                       {t('settings.autoEnterDesc')}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={settings.auto_enter_after_paste}
-                    onClick={() => handleToggleChange('auto_enter_after_paste', !settings.auto_enter_after_paste)}
-                    className={`${
-                      settings.auto_enter_after_paste ? 'bg-orange-500' : 'bg-gray-300 dark:bg-gray-600'
-                    } cursor-pointer relative inline-flex h-5 w-9 flex-shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`${
-                        settings.auto_enter_after_paste ? 'translate-x-4' : 'translate-x-0'
-                      } inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out`}
-                    />
-                  </button>
+                  <ToggleSwitch
+                    checked={settings.auto_enter_after_paste}
+                    onChange={(next) => handleToggleChange('auto_enter_after_paste', next)}
+                    tone="orange"
+                  />
                 </div>
               </div>
             </div>
@@ -1598,22 +1420,11 @@ const SettingsPage = () => {
                     {t('settings.freeformCommandDesc')}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={settings.command_freeform_enabled !== false}
-                  onClick={() => handleToggleChange('command_freeform_enabled', settings.command_freeform_enabled === false)}
-                  className={`${
-                    settings.command_freeform_enabled !== false ? 'bg-sky-500' : 'bg-gray-300 dark:bg-gray-600'
-                  } relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`${
-                      settings.command_freeform_enabled !== false ? 'translate-x-4' : 'translate-x-0'
-                    } inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out`}
-                  />
-                </button>
+                <ToggleSwitch
+                  checked={settings.command_freeform_enabled !== false}
+                  onChange={(next) => handleToggleChange('command_freeform_enabled', next)}
+                  tone="sky"
+                />
               </div>
             </div>
           </div>
@@ -1682,22 +1493,10 @@ const SettingsPage = () => {
                  <label htmlFor="ai-optimization-toggle" className="text-sm font-medium text-gray-800 dark:text-gray-200">
                    {t('settings.enableAI')}
                  </label>
-                 <button
-                   type="button"
-                   role="switch"
-                   aria-checked={settings.enable_ai_optimization}
-                   onClick={() => handleToggleChange('enable_ai_optimization', !settings.enable_ai_optimization)}
-                   className={`${
-                     settings.enable_ai_optimization ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
-                   } relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2`}
-                 >
-                   <span
-                     aria-hidden="true"
-                     className={`${
-                       settings.enable_ai_optimization ? 'translate-x-4' : 'translate-x-0'
-                     } inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out`}
-                   />
-                 </button>
+                 <ToggleSwitch
+                   checked={settings.enable_ai_optimization}
+                   onChange={(next) => handleToggleChange('enable_ai_optimization', next)}
+                 />
                </div>
 
                {/* API Key */}

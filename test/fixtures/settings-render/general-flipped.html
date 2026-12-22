@@ -1,0 +1,484 @@
+<div class="bg-gradient-to-br dark:from-gray-900 dark:to-gray-800 flex flex-col from-slate-50 h-screen to-gray-100">
+<div class="backdrop-blur-sm bg-white/80 border-b border-gray-200 dark:bg-gray-800/80 dark:border-gray-700 draggable flex-shrink-0 px-6 py-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center space-x-3">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 lucide lucide-settings text-blue-600 w-5" aria-hidden="true">
+<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915">
+</path>
+<circle cx="12" cy="12" r="3">
+</circle>
+</svg>
+<h1 class="chinese-title dark:text-gray-100 font-bold text-gray-900 text-lg">設定</h1>
+</div>
+<button class="dark:hover:bg-gray-700 hover:bg-gray-100 non-draggable p-2 rounded-lg transition-colors">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="dark:text-gray-400 h-5 lucide lucide-x text-gray-500 w-5" aria-hidden="true">
+<path d="M18 6 6 18">
+</path>
+<path d="m6 6 12 12">
+</path>
+</svg>
+</button>
+</div>
+</div>
+<div class="flex flex-1 min-h-0">
+<nav class="bg-white/40 border-gray-200 border-r dark:bg-gray-800/40 dark:border-gray-700 flex-shrink-0 overflow-y-auto py-3 w-44">
+<button class="bg-blue-50 border-blue-500 border-r-2 dark:bg-blue-900/30 dark:text-blue-300 flex font-medium gap-2.5 items-center px-4 py-2.5 text-blue-700 text-left text-sm transition-colors w-full">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 h-4 lucide lucide-settings w-4" aria-hidden="true">
+<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915">
+</path>
+<circle cx="12" cy="12" r="3">
+</circle>
+</svg>一般設定</button>
+<button class="dark:hover:bg-gray-700/50 dark:text-gray-300 flex gap-2.5 hover:bg-gray-100 items-center px-4 py-2.5 text-gray-600 text-left text-sm transition-colors w-full">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 h-4 lucide lucide-history lucide-rotate-ccw-clock w-4" aria-hidden="true">
+<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8">
+</path>
+<path d="M3 3v5h5">
+</path>
+<path d="M12 7v5l4 2">
+</path>
+</svg>歷史紀錄</button>
+<button class="dark:hover:bg-gray-700/50 dark:text-gray-300 flex gap-2.5 hover:bg-gray-100 items-center px-4 py-2.5 text-gray-600 text-left text-sm transition-colors w-full">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 h-4 lucide lucide-sparkles lucide-stars w-4" aria-hidden="true">
+<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z">
+</path>
+<path d="M20 2v4">
+</path>
+<path d="M22 4h-4">
+</path>
+<circle cx="4" cy="20" r="2">
+</circle>
+</svg>AI 文字優化</button>
+<button class="dark:hover:bg-gray-700/50 dark:text-gray-300 flex gap-2.5 hover:bg-gray-100 items-center px-4 py-2.5 text-gray-600 text-left text-sm transition-colors w-full">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 h-4 lucide lucide-keyboard w-4" aria-hidden="true">
+<path d="M10 8h.01">
+</path>
+<path d="M12 12h.01">
+</path>
+<path d="M14 8h.01">
+</path>
+<path d="M16 12h.01">
+</path>
+<path d="M18 8h.01">
+</path>
+<path d="M6 8h.01">
+</path>
+<path d="M7 16h10">
+</path>
+<path d="M8 12h.01">
+</path>
+<rect width="20" height="16" x="2" y="4" rx="2">
+</rect>
+</svg>快捷鍵</button>
+<button class="dark:hover:bg-gray-700/50 dark:text-gray-300 flex gap-2.5 hover:bg-gray-100 items-center px-4 py-2.5 text-gray-600 text-left text-sm transition-colors w-full">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 h-4 lucide lucide-tag w-4" aria-hidden="true">
+<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z">
+</path>
+<circle cx="7.5" cy="7.5" r=".5" fill="currentColor">
+</circle>
+</svg>熱詞</button>
+<button class="dark:hover:bg-gray-700/50 dark:text-gray-300 flex gap-2.5 hover:bg-gray-100 items-center px-4 py-2.5 text-gray-600 text-left text-sm transition-colors w-full">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 h-4 lucide lucide-book-text w-4" aria-hidden="true">
+<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20">
+</path>
+<path d="M8 11h8">
+</path>
+<path d="M8 7h6">
+</path>
+</svg>字典</button>
+<button class="dark:hover:bg-gray-700/50 dark:text-gray-300 flex gap-2.5 hover:bg-gray-100 items-center px-4 py-2.5 text-gray-600 text-left text-sm transition-colors w-full">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 h-4 lucide lucide-face-slightly-smiling lucide-smile w-4" aria-hidden="true">
+<path d="M15 10V9">
+</path>
+<path d="M16.472 15a6 6 0 01-8.943 0">
+</path>
+<path d="M9 10V9">
+</path>
+<circle cx="12" cy="12" r="10">
+</circle>
+</svg>符號</button>
+<button class="dark:hover:bg-gray-700/50 dark:text-gray-300 flex gap-2.5 hover:bg-gray-100 items-center px-4 py-2.5 text-gray-600 text-left text-sm transition-colors w-full">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 h-4 lucide lucide-shield w-4" aria-hidden="true">
+<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z">
+</path>
+</svg>權限管理</button>
+<button class="dark:hover:bg-gray-700/50 dark:text-gray-300 flex gap-2.5 hover:bg-gray-100 items-center px-4 py-2.5 text-gray-600 text-left text-sm transition-colors w-full">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 h-4 lucide lucide-info w-4" aria-hidden="true">
+<circle cx="12" cy="12" r="10">
+</circle>
+<path d="M12 16v-4">
+</path>
+<path d="M12 8h.01">
+</path>
+</svg>關於</button>
+</nav>
+<div class="flex-1 min-h-0 overflow-y-auto">
+<div class="max-w-2xl mx-auto p-6 pb-8">
+<div class="bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-700 mb-6 rounded-xl shadow-lg">
+<div class="p-6">
+<div class="mb-4">
+<h2 class="chinese-title dark:text-gray-100 font-semibold text-gray-900 text-lg">一般設定</h2>
+<p class="dark:text-gray-400 mt-1 text-gray-600 text-xs">應用的基本設定選項。</p>
+</div>
+<div class="space-y-4">
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 flex font-medium gap-2 items-center text-gray-800 text-sm">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 lucide lucide-globe w-4" aria-hidden="true">
+<circle cx="12" cy="12" r="10">
+</circle>
+<path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20">
+</path>
+<path d="M2 12h20">
+</path>
+</svg>介面語言</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">選擇應用介面顯示的語言</p>
+</div>
+<select class="bg-white border border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:border-transparent focus:ring-2 focus:ring-blue-500 px-3 py-1.5 rounded-lg text-gray-900 text-sm">
+<option value="zh-TW" selected="">繁體中文</option>
+<option value="zh-CN">简体中文</option>
+<option value="en">English</option>
+</select>
+</div>
+<div class="flex gap-3 items-center justify-between">
+<div class="min-w-0">
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">麥克風</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">指定收音的麥克風；選錯或收不到聲音會導致辨識亂跳/重複。</p>
+</div>
+<select class="bg-white border border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:border-transparent focus:ring-2 focus:ring-blue-500 max-w-[55%] px-3 py-1.5 rounded-lg text-gray-900 text-sm truncate">
+<option value="" selected="">系統預設</option>
+</select>
+</div>
+<div class="bg-gray-50 border border-gray-200 dark:bg-gray-800/60 dark:border-gray-700 px-3 py-2.5 rounded-lg">
+<div class="flex gap-3 items-center justify-between">
+<div class="min-w-0">
+<div class="flex gap-2 items-center">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="dark:text-gray-400 h-4 lucide lucide-mic text-gray-500 w-4" aria-hidden="true">
+<path d="M12 19v3">
+</path>
+<path d="M19 10v2a7 7 0 0 1-14 0v-2">
+</path>
+<rect x="9" y="2" width="6" height="13" rx="3">
+</rect>
+</svg>
+<span class="dark:text-gray-200 font-medium text-gray-800 text-sm truncate">麥克風音量測試</span>
+</div>
+<p class="dark:text-gray-400 mt-1 text-gray-500 text-xs truncate">目前來源：系統預設</p>
+</div>
+<span class="dark:text-gray-400 font-medium shrink-0 text-gray-500 text-xs">啟動中</span>
+</div>
+<div class="bg-gray-200 dark:bg-gray-700 h-2 mt-2 overflow-hidden rounded-full">
+<div class="bg-amber-400 duration-100 h-full rounded-full transition-[width,background-color]" style="width:4%">
+</div>
+</div>
+<p class="dark:text-gray-400 mt-2 text-gray-500 text-xs">說話時音量條應該明顯跳動；如果完全不動，請改選其他輸入裝置。</p>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">自動增益 (AGC)</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">自動調整音量。好麥克風可關掉，避免安靜時放大噪音造成幻聽。</p>
+</div>
+<button type="button" role="switch" aria-checked="false" class="bg-gray-300 border-2 border-transparent cursor-pointer dark:bg-gray-600 duration-200 ease-in-out flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 h-5 inline-flex relative rounded-full transition-colors w-9">
+<span aria-hidden="true" class="bg-white duration-200 ease-in-out h-4 inline-block ring-0 rounded-full shadow transform transition translate-x-0 w-4">
+</span>
+</button>
+</div>
+<div class="flex gap-3 items-center justify-between">
+<div class="min-w-0">
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">錄音觸發鍵</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">按一下開始錄音、再按一下停止。若預設鍵跟其他軟體衝突，可改用功能鍵（Mac 沒有右 Ctrl，建議用 F8～F10）。</p>
+</div>
+<select class="bg-white border border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:border-transparent focus:ring-2 focus:ring-blue-500 max-w-[55%] px-3 py-1.5 rounded-lg text-gray-900 text-sm">
+<option value="default" selected="">右 Alt + 右 Ctrl（預設）</option>
+<option value="ctrlRight">右 Ctrl</option>
+<option value="altRight">右 Alt</option>
+<option value="f8">F8</option>
+<option value="f9">F9</option>
+<option value="f10">F10</option>
+</select>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">自動列點</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">講「第一、第二、第三…」時自動轉成 1. 2. 3. 清單。預設關閉（容易誤判分點）。</p>
+</div>
+<button type="button" role="switch" aria-checked="true" class="bg-blue-600 border-2 border-transparent cursor-pointer duration-200 ease-in-out flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 h-5 inline-flex relative rounded-full transition-colors w-9">
+<span aria-hidden="true" class="bg-white duration-200 ease-in-out h-4 inline-block ring-0 rounded-full shadow transform transition translate-x-4 w-4">
+</span>
+</button>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">依停頓自動分行</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">講話停頓較久時自動換行。預設關閉（中途想一下不會被誤斷成多行）。</p>
+</div>
+<button type="button" role="switch" aria-checked="true" class="bg-blue-600 border-2 border-transparent cursor-pointer duration-200 ease-in-out flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 h-5 inline-flex relative rounded-full transition-colors w-9">
+<span aria-hidden="true" class="bg-white duration-200 ease-in-out h-4 inline-block ring-0 rounded-full shadow transform transition translate-x-4 w-4">
+</span>
+</button>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">保存錄音檔</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">存下錄音以便日後「重新辨識」。關掉可減少 SSD 寫入、不留存錄音（但這些就無法重辨）。</p>
+</div>
+<button type="button" role="switch" aria-checked="false" class="bg-gray-300 border-2 border-transparent cursor-pointer dark:bg-gray-600 duration-200 ease-in-out flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 h-5 inline-flex relative rounded-full transition-colors w-9">
+<span aria-hidden="true" class="bg-white duration-200 ease-in-out h-4 inline-block ring-0 rounded-full shadow transform transition translate-x-0 w-4">
+</span>
+</button>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">效能模式</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">老電腦選「快速」：辨識快 2~3 倍，精度略降</p>
+</div>
+<select class="bg-white border border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:border-transparent focus:ring-2 focus:ring-blue-500 px-3 py-1.5 rounded-lg text-gray-900 text-sm">
+<option value="standard" selected="">標準（最準）</option>
+<option value="fast">快速（弱電腦）</option>
+</select>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">主控台輸入方式</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">cmd / PowerShell 等主控台不接受「貼上」，需逐字打字才進得去</p>
+</div>
+<select class="bg-white border border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:border-transparent focus:ring-2 focus:ring-blue-500 px-3 py-1.5 rounded-lg text-gray-900 text-sm">
+<option value="auto" selected="">自動（主控台逐字、其他貼上）</option>
+<option value="type">一律逐字打字</option>
+<option value="paste">一律貼上（原版）</option>
+</select>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">貼完之後剪貼簿留哪一份</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">兩邊都可以連按兩下觸發鍵換回來</p>
+</div>
+<select class="bg-white border border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 focus:border-transparent focus:ring-2 focus:ring-blue-500 px-3 py-1.5 rounded-lg text-gray-900 text-sm">
+<option value="dictation" selected="">剛講的話</option>
+<option value="restore">原本複製的內容</option>
+</select>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">轉換辨識結果</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">將語音辨識結果轉換為當前語言</p>
+</div>
+<button type="button" role="switch" aria-checked="false" class="bg-gray-300 border-2 border-transparent cursor-pointer dark:bg-gray-600 duration-200 ease-in-out flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 h-5 inline-flex relative rounded-full transition-colors w-9">
+<span aria-hidden="true" class="bg-white duration-200 ease-in-out h-4 inline-block ring-0 rounded-full shadow transform transition translate-x-0 w-4">
+</span>
+</button>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<label for="notifications-toggle" class="dark:text-gray-200 font-medium text-gray-800 text-sm">顯示通知</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">控制是否顯示操作成功等提示通知</p>
+</div>
+<button type="button" role="switch" aria-checked="false" class="bg-gray-300 border-2 border-transparent cursor-pointer dark:bg-gray-600 duration-200 ease-in-out flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 h-5 inline-flex relative rounded-full transition-colors w-9">
+<span aria-hidden="true" class="bg-white duration-200 ease-in-out h-4 inline-block ring-0 rounded-full shadow transform transition translate-x-0 w-4">
+</span>
+</button>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<label for="streaming-toggle" class="dark:text-gray-200 font-medium text-gray-800 text-sm">串流辨識模式</label>
+<p class="dark:text-orange-400 mt-0.5 text-orange-500 text-xs">⚠️ 實驗功能：CPU 模式下辨識較慢且準確度較低，建議使用傳統模式</p>
+</div>
+<button type="button" role="switch" aria-checked="true" class="bg-blue-600 border-2 border-transparent cursor-pointer duration-200 ease-in-out flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 h-5 inline-flex relative rounded-full transition-colors w-9">
+<span aria-hidden="true" class="bg-white duration-200 ease-in-out h-4 inline-block ring-0 rounded-full shadow transform transition translate-x-4 w-4">
+</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<div class="bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-700 mb-6 rounded-xl shadow-lg">
+<div class="p-6">
+<div class="mb-4">
+<h2 class="chinese-title dark:text-gray-100 font-semibold text-gray-900 text-lg">使用統計與排行榜</h2>
+<p class="dark:text-gray-400 mt-1 text-gray-600 text-xs">登入後可以把使用量同步到排行榜。只上傳數字，不會上傳你講的任何內容。</p>
+</div>
+<div class="space-y-4">
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">帳號</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">尚未登入</p>
+</div>
+<button type="button" class="border border-gray-300 dark:border-gray-600 dark:hover:bg-gray-700 dark:text-gray-200 disabled:cursor-default disabled:opacity-50 hover:bg-gray-100 px-3 py-1.5 rounded-lg text-gray-700 text-sm transition-colors">登入</button>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">上傳使用統計</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">每 6 小時自動上傳一次總字數、次數、時長與使用天數</p>
+</div>
+<button type="button" role="switch" aria-checked="true" class="bg-blue-600 border-2 border-transparent cursor-pointer duration-200 ease-in-out flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 h-5 inline-flex relative rounded-full transition-colors w-9">
+<span aria-hidden="true" class="bg-white duration-200 ease-in-out h-4 inline-block ring-0 rounded-full shadow transform transition translate-x-4 w-4">
+</span>
+</button>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">出現在排行榜</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">關掉的話仍計入總量，但不會顯示你的名字</p>
+</div>
+<button type="button" role="switch" aria-checked="false" class="bg-gray-300 border-2 border-transparent cursor-pointer dark:bg-gray-600 duration-200 ease-in-out flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 h-5 inline-flex relative rounded-full transition-colors w-9">
+<span aria-hidden="true" class="bg-white duration-200 ease-in-out h-4 inline-block ring-0 rounded-full shadow transform transition translate-x-0 w-4">
+</span>
+</button>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">立刻上傳一次</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">不想等下一次自動上傳時用</p>
+</div>
+<button type="button" disabled="" class="border border-gray-300 dark:border-gray-600 dark:hover:bg-gray-700 dark:text-gray-200 disabled:cursor-default disabled:opacity-50 hover:bg-gray-100 px-3 py-1.5 rounded-lg text-gray-700 text-sm transition-colors">上傳</button>
+</div>
+<div class="bg-emerald-50 border border-emerald-200 dark:bg-emerald-900/20 dark:border-emerald-800 p-3 rounded-lg">
+<p class="dark:text-gray-200 leading-relaxed text-gray-700 text-xs">🔒 上傳的只有數字：總字數、次數、總時長、使用天數、版本與作業系統。你講的內容、錄音、逐字稿都不會離開這台電腦，辨識也依然 100% 在本機完成。</p>
+</div>
+</div>
+</div>
+</div>
+<div class="bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-700 mb-6 rounded-xl shadow-lg">
+<div class="p-6">
+<div class="mb-4">
+<h2 class="chinese-title dark:text-gray-100 font-semibold text-gray-900 text-lg">🪟 視窗控制</h2>
+<p class="dark:text-gray-400 mt-1 text-gray-600 text-xs">設定視窗置頂與系統托盤行為</p>
+</div>
+<div class="space-y-4">
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">視窗置頂</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">讓應用程式視窗保持在其他視窗之上</p>
+</div>
+<button type="button" role="switch" aria-checked="false" class="bg-gray-300 border-2 border-transparent cursor-pointer dark:bg-gray-600 duration-200 ease-in-out flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 h-5 inline-flex relative rounded-full transition-colors w-9">
+<span aria-hidden="true" class="bg-white duration-200 ease-in-out h-4 inline-block ring-0 rounded-full shadow transform transition translate-x-0 w-4">
+</span>
+</button>
+</div>
+<div>
+<div class="flex items-center justify-between mb-0.5">
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">視窗透明度</label>
+<span class="dark:text-gray-400 tabular-nums text-gray-500 text-xs">100%</span>
+</div>
+<p class="dark:text-gray-400 mb-2 text-gray-500 text-xs">讓面板半透明（迷你與一般面板共用），看得到底下的東西</p>
+<input type="range" min="30" max="100" step="5" class="accent-blue-600 cursor-pointer w-full" value="100"/>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">重看新手教學</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">再跑一次快捷鍵導覽</p>
+</div>
+<button type="button" class="border border-gray-300 dark:border-gray-600 dark:hover:bg-gray-700 dark:text-gray-200 hover:bg-gray-100 px-3 py-1.5 rounded-lg text-gray-700 text-sm transition-colors">重看新手教學</button>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">開機自動啟動</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">電腦開機後自動在背景啟動（托盤待命，不彈視窗）</p>
+</div>
+<button type="button" role="switch" aria-checked="false" class="bg-gray-300 border-2 border-transparent cursor-pointer dark:bg-gray-600 duration-200 ease-in-out flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 h-5 inline-flex relative rounded-full transition-colors w-9">
+<span aria-hidden="true" class="bg-white duration-200 ease-in-out h-4 inline-block ring-0 rounded-full shadow transform transition translate-x-0 w-4">
+</span>
+</button>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">縮小到系統托盤</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">縮小視窗時隱藏到系統托盤</p>
+</div>
+<button type="button" role="switch" aria-checked="false" class="bg-gray-300 border-2 border-transparent cursor-pointer dark:bg-gray-600 duration-200 ease-in-out flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 h-5 inline-flex relative rounded-full transition-colors w-9">
+<span aria-hidden="true" class="bg-white duration-200 ease-in-out h-4 inline-block ring-0 rounded-full shadow transform transition translate-x-0 w-4">
+</span>
+</button>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">關閉到系統托盤</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">關閉視窗時隱藏到托盤而非退出應用程式</p>
+</div>
+<button type="button" role="switch" aria-checked="false" class="bg-gray-300 border-2 border-transparent cursor-pointer dark:bg-gray-600 duration-200 ease-in-out flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 h-5 inline-flex relative rounded-full transition-colors w-9">
+<span aria-hidden="true" class="bg-white duration-200 ease-in-out h-4 inline-block ring-0 rounded-full shadow transform transition translate-x-0 w-4">
+</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<div class="bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-700 mb-6 rounded-xl shadow-lg">
+<div class="p-6">
+<div class="mb-4">
+<h2 class="chinese-title dark:text-gray-100 font-semibold text-gray-900 text-lg">📋 錄音完成後動作</h2>
+<p class="dark:text-gray-400 mt-1 text-gray-600 text-xs">設定辨識完成後要自動執行的動作</p>
+</div>
+<div class="space-y-4">
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">自動貼上辨識結果</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">辨識完成後自動貼到目前游標位置，並還原你原本的剪貼簿內容</p>
+</div>
+<span class="dark:text-green-400 font-medium text-green-600 text-xs whitespace-nowrap">永遠開啟</span>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">貼上前先確認（快速修改）</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">講完先跳出大字編輯卡：打字修改或選取後重講覆蓋；Enter 貼上、Esc 取消</p>
+</div>
+<button type="button" role="switch" aria-checked="true" class="bg-blue-600 border-2 border-transparent cursor-pointer duration-200 ease-in-out flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 h-5 inline-flex relative rounded-full transition-colors w-9">
+<span aria-hidden="true" class="bg-white duration-200 ease-in-out h-4 inline-block ring-0 rounded-full shadow transform transition translate-x-4 w-4">
+</span>
+</button>
+</div>
+<div class="flex items-center justify-between">
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">貼上後自動送出 (Enter)</label>
+<p class="dark:text-orange-400 mt-0.5 text-orange-500 text-xs">⚠️ 完全信任模式：貼上後自動按 Enter 送出，適用於即時通訊軟體</p>
+</div>
+<button type="button" role="switch" aria-checked="true" class="bg-orange-500 border-2 border-transparent cursor-pointer duration-200 ease-in-out flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 h-5 inline-flex relative rounded-full transition-colors w-9">
+<span aria-hidden="true" class="bg-white duration-200 ease-in-out h-4 inline-block ring-0 rounded-full shadow transform transition translate-x-4 w-4">
+</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<div class="bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-700 mb-6 rounded-xl shadow-lg">
+<div class="p-6 space-y-5">
+<div class="flex gap-3 items-start justify-between">
+<div>
+<h2 class="chinese-title dark:text-gray-100 font-semibold text-gray-900 text-lg">操作模式 / 朗讀</h2>
+<p class="dark:text-gray-400 mt-1 text-gray-600 text-xs">語音指令模式（Ctrl+Shift+K 切換）的朗讀語音與行為</p>
+</div>
+<button type="button" class="border border-gray-300 dark:border-gray-600 dark:hover:bg-gray-700 dark:text-gray-300 hover:bg-gray-100 px-3 py-1.5 rounded-lg shrink-0 text-gray-700 text-xs transition-colors">打開筆記</button>
+</div>
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">朗讀語音</label>
+<p class="dark:text-gray-400 mb-1.5 mt-0.5 text-gray-500 text-xs">「念出來」指令使用的語音</p>
+<select class="bg-white border border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 px-3 py-2 rounded-lg text-gray-900 text-sm w-full">
+<option value="zh-TW-HsiaoChenNeural" selected="">女聲・曉臻（溫柔）</option>
+<option value="zh-TW-HsiaoYuNeural">女聲・曉雨</option>
+<option value="zh-TW-YunJheNeural">男聲・雲哲</option>
+</select>
+</div>
+<div>
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">朗讀語速</label>
+<select class="bg-white border border-gray-300 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 mt-1.5 px-3 py-2 rounded-lg text-gray-900 text-sm w-full">
+<option value="-25%">慢</option>
+<option value="+0%" selected="">正常</option>
+<option value="+25%">快</option>
+</select>
+</div>
+<div class="flex items-center justify-between">
+<div class="pr-3">
+<label class="dark:text-gray-200 font-medium text-gray-800 text-sm">自由指令（講什麼做什麼）</label>
+<p class="dark:text-gray-400 mt-0.5 text-gray-500 text-xs">沒對到固定指令時，把整句話當成給 AI 的指示套用在選取文字上。關閉可省 AI 額度、避免誤觸</p>
+</div>
+<button type="button" role="switch" aria-checked="true" class="bg-sky-500 border-2 border-transparent cursor-pointer duration-200 ease-in-out flex-shrink-0 focus:outline-none h-5 inline-flex relative rounded-full transition-colors w-9">
+<span aria-hidden="true" class="bg-white duration-200 ease-in-out h-4 inline-block ring-0 rounded-full shadow transform transition translate-x-4 w-4">
+</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>

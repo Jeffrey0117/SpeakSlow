@@ -1,0 +1,147 @@
+<link rel="preload" as="image" href="./icon.png"/>
+<div class="bg-gradient-to-br dark:from-gray-900 dark:to-gray-800 flex flex-col from-slate-50 h-screen to-gray-100">
+<div class="backdrop-blur-sm bg-white/80 border-b border-gray-200 dark:bg-gray-800/80 dark:border-gray-700 draggable flex-shrink-0 px-6 py-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center space-x-3">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 lucide lucide-settings text-blue-600 w-5" aria-hidden="true">
+<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915">
+</path>
+<circle cx="12" cy="12" r="3">
+</circle>
+</svg>
+<h1 class="chinese-title dark:text-gray-100 font-bold text-gray-900 text-lg">設定</h1>
+</div>
+<button class="dark:hover:bg-gray-700 hover:bg-gray-100 non-draggable p-2 rounded-lg transition-colors">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="dark:text-gray-400 h-5 lucide lucide-x text-gray-500 w-5" aria-hidden="true">
+<path d="M18 6 6 18">
+</path>
+<path d="m6 6 12 12">
+</path>
+</svg>
+</button>
+</div>
+</div>
+<div class="flex flex-1 min-h-0">
+<nav class="bg-white/40 border-gray-200 border-r dark:bg-gray-800/40 dark:border-gray-700 flex-shrink-0 overflow-y-auto py-3 w-44">
+<button class="dark:hover:bg-gray-700/50 dark:text-gray-300 flex gap-2.5 hover:bg-gray-100 items-center px-4 py-2.5 text-gray-600 text-left text-sm transition-colors w-full">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 h-4 lucide lucide-settings w-4" aria-hidden="true">
+<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915">
+</path>
+<circle cx="12" cy="12" r="3">
+</circle>
+</svg>一般設定</button>
+<button class="dark:hover:bg-gray-700/50 dark:text-gray-300 flex gap-2.5 hover:bg-gray-100 items-center px-4 py-2.5 text-gray-600 text-left text-sm transition-colors w-full">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 h-4 lucide lucide-history lucide-rotate-ccw-clock w-4" aria-hidden="true">
+<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8">
+</path>
+<path d="M3 3v5h5">
+</path>
+<path d="M12 7v5l4 2">
+</path>
+</svg>歷史紀錄</button>
+<button class="dark:hover:bg-gray-700/50 dark:text-gray-300 flex gap-2.5 hover:bg-gray-100 items-center px-4 py-2.5 text-gray-600 text-left text-sm transition-colors w-full">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 h-4 lucide lucide-sparkles lucide-stars w-4" aria-hidden="true">
+<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z">
+</path>
+<path d="M20 2v4">
+</path>
+<path d="M22 4h-4">
+</path>
+<circle cx="4" cy="20" r="2">
+</circle>
+</svg>AI 文字優化</button>
+<button class="dark:hover:bg-gray-700/50 dark:text-gray-300 flex gap-2.5 hover:bg-gray-100 items-center px-4 py-2.5 text-gray-600 text-left text-sm transition-colors w-full">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 h-4 lucide lucide-keyboard w-4" aria-hidden="true">
+<path d="M10 8h.01">
+</path>
+<path d="M12 12h.01">
+</path>
+<path d="M14 8h.01">
+</path>
+<path d="M16 12h.01">
+</path>
+<path d="M18 8h.01">
+</path>
+<path d="M6 8h.01">
+</path>
+<path d="M7 16h10">
+</path>
+<path d="M8 12h.01">
+</path>
+<rect width="20" height="16" x="2" y="4" rx="2">
+</rect>
+</svg>快捷鍵</button>
+<button class="dark:hover:bg-gray-700/50 dark:text-gray-300 flex gap-2.5 hover:bg-gray-100 items-center px-4 py-2.5 text-gray-600 text-left text-sm transition-colors w-full">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 h-4 lucide lucide-tag w-4" aria-hidden="true">
+<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z">
+</path>
+<circle cx="7.5" cy="7.5" r=".5" fill="currentColor">
+</circle>
+</svg>熱詞</button>
+<button class="dark:hover:bg-gray-700/50 dark:text-gray-300 flex gap-2.5 hover:bg-gray-100 items-center px-4 py-2.5 text-gray-600 text-left text-sm transition-colors w-full">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 h-4 lucide lucide-book-text w-4" aria-hidden="true">
+<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20">
+</path>
+<path d="M8 11h8">
+</path>
+<path d="M8 7h6">
+</path>
+</svg>字典</button>
+<button class="dark:hover:bg-gray-700/50 dark:text-gray-300 flex gap-2.5 hover:bg-gray-100 items-center px-4 py-2.5 text-gray-600 text-left text-sm transition-colors w-full">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 h-4 lucide lucide-face-slightly-smiling lucide-smile w-4" aria-hidden="true">
+<path d="M15 10V9">
+</path>
+<path d="M16.472 15a6 6 0 01-8.943 0">
+</path>
+<path d="M9 10V9">
+</path>
+<circle cx="12" cy="12" r="10">
+</circle>
+</svg>符號</button>
+<button class="dark:hover:bg-gray-700/50 dark:text-gray-300 flex gap-2.5 hover:bg-gray-100 items-center px-4 py-2.5 text-gray-600 text-left text-sm transition-colors w-full">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 h-4 lucide lucide-shield w-4" aria-hidden="true">
+<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z">
+</path>
+</svg>權限管理</button>
+<button class="bg-blue-50 border-blue-500 border-r-2 dark:bg-blue-900/30 dark:text-blue-300 flex font-medium gap-2.5 items-center px-4 py-2.5 text-blue-700 text-left text-sm transition-colors w-full">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 h-4 lucide lucide-info w-4" aria-hidden="true">
+<circle cx="12" cy="12" r="10">
+</circle>
+<path d="M12 16v-4">
+</path>
+<path d="M12 8h.01">
+</path>
+</svg>關於</button>
+</nav>
+<div class="flex-1 min-h-0 overflow-y-auto">
+<div class="max-w-2xl mx-auto p-6 pb-8">
+<div class="max-w-xl space-y-4">
+<div class="bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-700 p-5 rounded-xl shadow-lg text-center">
+<img src="./icon.png" alt="聲聲慢 logo" class="h-20 mb-3 mx-auto rounded-2xl shadow-md w-20" draggable="false"/>
+<h2 class="brand-title dark:text-gray-100 font-bold text-2xl text-gray-900">聲聲慢 <span class="font-normal text-base text-gray-400">SpeakSlow</span>
+</h2>
+<p class="dark:text-gray-400 mt-1 text-gray-500 text-xs">專為中文打造、最快的本地語音輸入 · 免費、隱私</p>
+<p class="mt-2 text-[11px] text-gray-400">Apache License 2.0</p>
+</div>
+<div class="bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-700 p-5 rounded-xl shadow-lg">
+<h3 class="dark:text-gray-200 font-semibold mb-2 text-gray-700 text-sm">作者</h3>
+<p class="dark:text-gray-400 text-gray-600 text-sm">由 <strong>切版職人</strong> 開發維護。</p>
+<a href="https://github.com/Jeffrey0117/SpeakSlow" target="_blank" rel="noreferrer" class="hover:underline inline-block mt-2 text-blue-500 text-xs">GitHub · Jeffrey0117/speakslow</a>
+</div>
+<div class="bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-700 p-5 rounded-xl shadow-lg">
+<h3 class="dark:text-gray-200 flex font-semibold gap-1.5 items-center mb-3 text-gray-700 text-sm">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 lucide lucide-heart text-red-400 w-4" aria-hidden="true">
+<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5">
+</path>
+</svg> 致謝</h3>
+<ul class="dark:text-gray-400 leading-relaxed space-y-2 text-gray-600 text-xs">
+<li>• <a href="https://github.com/yan5xu/ququ" target="_blank" rel="noreferrer" class="hover:underline text-blue-500">ququ (yan5xu)</a> — 原始專案，本專案在其基礎上改用 sherpa-onnx 引擎並重做 UI 與互動。</li>
+<li>• <a href="https://github.com/k2-fsa/sherpa-onnx" target="_blank" rel="noreferrer" class="hover:underline text-blue-500">sherpa-onnx (k2-fsa)</a> — 本地語音辨識引擎。</li>
+<li>• <a href="https://wisprflow.ai/" target="_blank" rel="noreferrer" class="hover:underline text-blue-500">Wispr Flow</a> — 產品概念啟發。</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
