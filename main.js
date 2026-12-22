@@ -3,7 +3,7 @@
 delete process.env.ELECTRON_RUN_AS_NODE;
 
 // 載入環境變數
-require("dotenv").config();
+require("./src/helpers/loadEnv").loadEnv();
 
 const { app, globalShortcut, BrowserWindow, ipcMain, Menu } = require("electron");
 const path = require("path");

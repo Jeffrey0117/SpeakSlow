@@ -11,7 +11,7 @@ class EnvironmentManager {
     // 加载 .env 文件
     const envPath = path.join(process.cwd(), ".env");
     if (fs.existsSync(envPath)) {
-      require("dotenv").config({ path: envPath });
+      require("./loadEnv").loadEnv(envPath);
     }
   }
 

@@ -81,7 +81,7 @@
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
-    "dotenv": "^16.3.1",
+    "dotenv": "^18.0.10",
     "electron-updater": "^6.8.11",
     "lucide-react": "^1.95.0",
     "next-themes": "^0.4.6",
