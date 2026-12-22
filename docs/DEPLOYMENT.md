@@ -124,6 +124,11 @@ models/
 | `ALLOWED_ORIGINS` | 允許呼叫 API 的網頁來源，逗號分隔（例：`https://speakslow.app`）。不接受 `*`；WebSocket 也照這份名單擋 | 本機的 3000 / 5173 |
 | `API_TOKEN` | 修改熱詞（`POST /hotwords`）要帶的 `X-API-Token`。沒設時只有從本機連進來的才能改 | 無 |
 | `MAX_AUDIO_BYTES` | 單次音訊大小上限（上傳、Base64、WebSocket 累積都算） | `26214400`（25MB） |
+| `MAX_PENDING_JOBS` | 辨識引擎一次只跑一個；另外最多幾個請求可以排隊，再多回 503（帶 `Retry-After`） | `4` |
+| `MAX_WS_CONNECTIONS` | 同時的 WebSocket 連線數上限，滿了就接受後立刻以 1013 關閉 | `20` |
+| `WS_IDLE_SECONDS` | WebSocket 這麼久沒收到任何訊息就關掉（網頁端會自己重連） | `300` |
+
+WAV 檔頭的取樣率要在 8000~48000 Hz 之間，否則回 400（辨識端會照檔頭重取樣，造假的取樣率能把記憶體撐爆）。
 | `VITE_API_URL` | 前端 API 地址 | `http://localhost:8765` |
 | `VITE_WS_URL` | 前端 WebSocket 地址 | `ws://localhost:8765` |
 

@@ -27,13 +27,20 @@ from sherpa_server import SherpaServer, to_traditional, add_punctuation
 from web_security import (
     AudioTooLarge,
     BodyLimitMiddleware,
+    RecognitionBusy,
+    RecognitionGate,
     allowed_origins,
     ensure_within_limit,
     is_origin_allowed,
     is_write_authorized,
     max_audio_bytes,
+    max_pending_jobs,
+    max_ws_connections,
     resolve_bind_host,
     safe_audio_suffix,
+    wav_header_problem,
+    ws_heartbeat_seconds,
+    ws_idle_seconds,
 )
 
 # 設置日誌
@@ -125,6 +132,31 @@ ALLOWED_ORIGINS = allowed_origins()
 MAX_AUDIO_BYTES = max_audio_bytes()
 # Base64 會讓 body 比音訊本身大 4/3，再留一點給 JSON / multipart 的外框。
 MAX_BODY_BYTES = MAX_AUDIO_BYTES * 4 // 3 + 64 * 1024
+# 也沒有限流的對象可認（對外時前面是 nginx，看到的都是同一個位址），
+# 所以限的是總量：引擎一次一個、排隊有上限、連線數有上限、閒置的連線會關。
+recognition_gate = RecognitionGate(max_pending_jobs())
+MAX_WS_CONNECTIONS = max_ws_connections()
+WS_HEARTBEAT_SECONDS = ws_heartbeat_seconds()
+WS_IDLE_SECONDS = ws_idle_seconds()
+BUSY_RETRY_AFTER_SECONDS = "5"
+
+
+async def transcribe_temp_file(temp_path: str, options: dict) -> dict:
+    """
+    HTTP 兩個辨識端點共用：先看 WAV 檔頭，再排隊進引擎。
+    檔頭不合理回 400、排隊滿了回 503，兩種都不會碰到辨識引擎。
+    """
+    problem = wav_header_problem(temp_path)
+    if problem:
+        raise HTTPException(status_code=400, detail=f"音訊檔頭不合理：{problem}")
+    try:
+        return await recognition_gate.run(sherpa.transcribe_audio, temp_path, options)
+    except RecognitionBusy:
+        raise HTTPException(
+            status_code=503,
+            detail="辨識服務忙碌中，請稍後再試",
+            headers={"Retry-After": BUSY_RETRY_AFTER_SECONDS},
+        )
 
 app.add_middleware(BodyLimitMiddleware, max_bytes=MAX_BODY_BYTES)
 app.add_middleware(
@@ -213,7 +245,7 @@ async def transcribe_audio(request: TranscribeRequest):
 
         try:
             # 調用辨識
-            result = sherpa.transcribe_audio(temp_path, request.options)
+            result = await transcribe_temp_file(temp_path, request.options)
 
             processing_time = time.time() - start_time
 
@@ -236,6 +268,8 @@ async def transcribe_audio(request: TranscribeRequest):
             if os.path.exists(temp_path):
                 os.remove(temp_path)
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"辨識錯誤: {e}")
         return TranscribeResponse(
@@ -275,7 +309,7 @@ async def transcribe_file(file: UploadFile = File(...)):
             temp_path = f.name
 
         try:
-            result = sherpa.transcribe_audio(temp_path, {})
+            result = await transcribe_temp_file(temp_path, {})
             processing_time = time.time() - start_time
 
             if result.get("success"):
@@ -296,6 +330,8 @@ async def transcribe_file(file: UploadFile = File(...)):
             if os.path.exists(temp_path):
                 os.remove(temp_path)
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"文件辨識錯誤: {e}")
         return TranscribeResponse(
@@ -313,7 +349,8 @@ async def get_hotwords():
     if not sherpa:
         raise HTTPException(status_code=503, detail="服務未初始化")
 
-    result = sherpa.get_hotwords()
+    # 跟辨識走同一道門：熱詞檔可能正被改到一半
+    result = await recognition_gate.run(sherpa.get_hotwords, bounded=False)
     return result
 
 
@@ -331,11 +368,13 @@ async def set_hotwords(
     if not sherpa:
         raise HTTPException(status_code=503, detail="服務未初始化")
 
-    result = sherpa.set_hotwords({
+    # 改熱詞會把串流辨識器整個換掉；辨識現在跑在工作執行緒上，
+    # 不排隊就是從正在辨識的人腳下把辨識器抽走。
+    result = await recognition_gate.run(sherpa.set_hotwords, {
         "enabled": config.enabled,
         "score": config.score,
         "words": config.words
-    })
+    }, bounded=False)
     return result
 
 
@@ -383,8 +422,64 @@ async def websocket_stream(websocket: WebSocket):
         await websocket.close(code=1008)
         return
 
+    # 每條連線最多可以佔一份音訊緩衝（MAX_AUDIO_BYTES），連線數不設上限等於記憶體不設上限
+    if len(manager.active_connections) >= MAX_WS_CONNECTIONS:
+        # 先接受再關：握手階段就拒絕的話瀏覽器只看得到 1006，分不出是滿了還是壞了
+        await websocket.accept()
+        await websocket.close(code=1013)
+        return
+
     session_id = str(uuid.uuid4())
     await manager.connect(websocket, session_id)
+
+    # 即時預覽在背景跑，主迴圈只管收訊息。
+    # 主迴圈要是停下來等引擎（別人的長音訊可能佔上幾十秒），這條連線就沒人讀，
+    # 瀏覽器回的心跳也沒人收，伺服器會把它當成斷線踢掉——正在錄的那段話就沒了。
+    preview = {"pending": bytearray(), "initialized": False, "task": None}
+
+    async def run_preview():
+        try:
+            if not preview["initialized"]:
+                preview["initialized"] = True
+                init_result = await recognition_gate.run(
+                    sherpa.stream_init, session_id, {}, bounded=False
+                )
+                if not init_result.get("success"):
+                    logger.warning(f"串流初始化失敗: {init_result.get('error')}")
+            # 等引擎的期間收到的片段先併在一起，輪到時一次餵進去：一個都不少、順序不變
+            while preview["pending"]:
+                chunk = bytes(preview["pending"])
+                preview["pending"].clear()
+                feed_result = await recognition_gate.run(
+                    sherpa.stream_feed, session_id, base64.b64encode(chunk).decode(), False,
+                    bounded=False,
+                )
+                if feed_result.get("success") and feed_result.get("partial_text"):
+                    await websocket.send_json({
+                        "type": "partial",
+                        "text": feed_result.get("partial_text", "")
+                    })
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            logger.error(f"即時預覽錯誤: {e}")
+
+    def kick_preview():
+        if preview["task"] is None or preview["task"].done():
+            preview["task"] = asyncio.create_task(run_preview())
+
+    async def finish_preview(cancel: bool):
+        task = preview["task"]
+        preview["task"] = None
+        preview["pending"].clear()
+        if task is None or task.done():
+            return
+        if cancel:
+            task.cancel()
+        try:
+            await task
+        except (asyncio.CancelledError, Exception):
+            pass
 
     try:
         # 檢查串流辨識是否可用
@@ -405,15 +500,22 @@ async def websocket_stream(websocket: WebSocket):
         # 用一塊 bytearray 累積，不用 list：很多極小的片段時，list 每個元素的額外開銷會遠超過音訊本身
         audio_buffer = bytearray()
         is_recording = False
+        idle_seconds = 0.0
 
         while True:
             try:
                 data = await asyncio.wait_for(
                     websocket.receive_text(),
-                    timeout=60.0  # 60秒超時
+                    timeout=WS_HEARTBEAT_SECONDS
                 )
+                idle_seconds = 0.0
                 message = json.loads(data)
             except asyncio.TimeoutError:
+                # 太久沒有任何訊息就關掉：不然開著不講話的連線會一直佔著位子和緩衝
+                idle_seconds += WS_HEARTBEAT_SECONDS
+                if idle_seconds >= WS_IDLE_SECONDS:
+                    await websocket.close(code=1001)
+                    break
                 # 發送心跳
                 await websocket.send_json({"type": "heartbeat"})
                 continue
@@ -421,6 +523,13 @@ async def websocket_stream(websocket: WebSocket):
                 await websocket.send_json({
                     "type": "error",
                     "message": "無效的 JSON 格式"
+                })
+                continue
+
+            if not isinstance(message, dict):
+                await websocket.send_json({
+                    "type": "error",
+                    "message": "無效的訊息格式"
                 })
                 continue
 
@@ -435,10 +544,10 @@ async def websocket_stream(websocket: WebSocket):
                 audio_buffer = bytearray()
 
                 if sherpa and sherpa.streaming_initialized:
-                    # 初始化串流會話
-                    init_result = sherpa.stream_init(session_id, {})
-                    if not init_result.get("success"):
-                        logger.warning(f"串流初始化失敗: {init_result.get('error')}")
+                    # 初始化串流會話（背景做，見 run_preview）
+                    await finish_preview(cancel=True)
+                    preview["initialized"] = False
+                    kick_preview()
 
                 await websocket.send_json({
                     "type": "started",
@@ -470,14 +579,10 @@ async def websocket_stream(websocket: WebSocket):
                     audio_buffer.extend(audio_chunk)
 
                     if sherpa and sherpa.streaming_initialized:
-                        # 串流模式：即時辨識（partial 僅作即時預覽）
-                        feed_result = sherpa.stream_feed(session_id, audio_b64, is_final=False)
-
-                        if feed_result.get("success") and feed_result.get("partial_text"):
-                            await websocket.send_json({
-                                "type": "partial",
-                                "text": feed_result.get("partial_text", "")
-                            })
+                        # 串流模式：即時辨識（partial 僅作即時預覽）。
+                        # pending 是 audio_buffer 的一部分，已經受上面的大小上限管。
+                        preview["pending"].extend(audio_chunk)
+                        kick_preview()
 
                 except Exception as e:
                     logger.error(f"處理音訊錯誤: {e}")
@@ -488,8 +593,10 @@ async def websocket_stream(websocket: WebSocket):
 
                 # 串流會話收尾（清理）；最終結果改用離線 Paraformer 重辨識整段，準度同桌面版
                 if sherpa and sherpa.streaming_initialized:
+                    # 讓還在路上的預覽先跑完（按停之後瀏覽器不再送片段，這裡等不會漏讀）
+                    await finish_preview(cancel=False)
                     try:
-                        sherpa.stream_end(session_id)
+                        await recognition_gate.run(sherpa.stream_end, session_id, bounded=False)
                     except Exception as e:
                         logger.warning(f"結束串流會話失敗: {e}")
 
@@ -521,7 +628,9 @@ async def websocket_stream(websocket: WebSocket):
                         temp_path = f.name
 
                     try:
-                        result = sherpa.transcribe_audio(temp_path, {})
+                        result = await recognition_gate.run(
+                            sherpa.transcribe_audio, temp_path, {}, bounded=False
+                        )
                         final_text = result.get("text", "") if result.get("success") else ""
                     finally:
                         if os.path.exists(temp_path):
@@ -548,11 +657,15 @@ async def websocket_stream(websocket: WebSocket):
             pass
     finally:
         manager.disconnect(session_id)
+        try:
+            await finish_preview(cancel=True)
+        except Exception:
+            pass
         # 清理串流會話
         if sherpa and session_id in sherpa.streaming_sessions:
             try:
-                sherpa.stream_end(session_id)
-            except:
+                await recognition_gate.run(sherpa.stream_end, session_id, bounded=False)
+            except Exception:
                 pass
 
 

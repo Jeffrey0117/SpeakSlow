@@ -42,3 +42,8 @@ test("web server security: rules (bind host, formats, origins, who may write)", 
 test("web server security: endpoints refuse traversal, oversize, strangers", { skip: hasFastApi ? false : "需要 Python 的 fastapi 與 httpx" }, () => {
   runSuite("WebServerSecurityTest");
 });
+
+// 對外時任何人都能叫它辨識：一個請求不能讓整台停擺，排隊、連線數、閒置、WAV 檔頭都要有上限。
+test("web server security: one anonymous client cannot stall or exhaust the server", { skip: hasFastApi ? false : "需要 Python 的 fastapi 與 httpx" }, () => {
+  runSuite("WebServerLoadTest");
+});
