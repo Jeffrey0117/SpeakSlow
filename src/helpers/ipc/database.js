@@ -10,16 +10,8 @@ module.exports = function register(ctx) {
     return ctx.databaseManager.getTranscriptions(limit, offset);
   });
 
-  ipcMain.handle("get-transcription", (event, id) => {
-    return ctx.databaseManager.getTranscriptionById(id);
-  });
-
   ipcMain.handle("delete-transcription", (event, id) => {
     return ctx.databaseManager.deleteTranscription(id);
-  });
-
-  ipcMain.handle("search-transcriptions", (event, query, limit) => {
-    return ctx.databaseManager.searchTranscriptions(query, limit);
   });
 
   ipcMain.handle("get-transcription-stats", () => {
@@ -67,19 +59,6 @@ module.exports = function register(ctx) {
     return ctx.databaseManager.getAllSettings();
   });
 
-  ipcMain.handle("get-settings", () => {
-    return ctx.databaseManager.getAllSettings();
-  });
-
-  ipcMain.handle("save-setting", (event, key, value) => {
-    return ctx.databaseManager.setSetting(key, value);
-  });
-
-  ipcMain.handle("reset-settings", () => {
-    // TODO: 实现重置设置功能
-    return ctx.databaseManager.resetSettings();
-  });
-
   // =====================================================
   // 文件操作
   ipcMain.handle("export-transcriptions", (event, format) => {
@@ -87,13 +66,4 @@ module.exports = function register(ctx) {
     return { success: true, path: "" };
   });
 
-  ipcMain.handle("import-settings", () => {
-    // TODO: 实现导入设置功能
-    return { success: true };
-  });
-
-  ipcMain.handle("export-settings", () => {
-    // TODO: 实现导出设置功能
-    return { success: true, path: "" };
-  });
 };

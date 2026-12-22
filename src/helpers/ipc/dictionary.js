@@ -133,8 +133,4 @@ module.exports = function register(ctx) {
     }
   });
 
-  // 清空字典
-  ipcMain.handle("clear-dictionary", () => {
-    return ctx.databaseManager.clearDictionary();
-  });
 };

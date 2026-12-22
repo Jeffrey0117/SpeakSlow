@@ -21,7 +21,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
   statsUploadNow: () => ipcRenderer.invoke("stats-upload-now"),
   statsStatus: () => ipcRenderer.invoke("stats-status"),
   openOnboarding: () => ipcRenderer.invoke("open-onboarding"),
-  openCheatSheet: () => ipcRenderer.invoke("open-cheat-sheet"),
   closeCheatSheet: () => ipcRenderer.invoke("close-cheat-sheet"),
   closeOnboarding: () => ipcRenderer.invoke("close-onboarding"),
   onOnboardingKey: (callback) => {
@@ -59,11 +58,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.on("command-mode-changed", handler);
     return () => ipcRenderer.removeListener("command-mode-changed", handler);
   },
-  getAlwaysOnTop: () => ipcRenderer.invoke("get-always-on-top"),
 
-  // 录音相关
-  startRecording: () => ipcRenderer.invoke("start-recording"),
-  stopRecording: () => ipcRenderer.invoke("stop-recording"),
   onToggleDictation: (callback) => {
     ipcRenderer.on("toggle-dictation", callback);
     return () => ipcRenderer.removeListener("toggle-dictation", callback);
@@ -104,8 +99,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // 剪贴板操作
   pasteText: (text) => ipcRenderer.invoke("paste-text", text),
   copyText: (text) => ipcRenderer.invoke("copy-text", text),
-  readClipboard: () => ipcRenderer.invoke("read-clipboard"),
-  writeClipboard: (text) => ipcRenderer.invoke("write-clipboard", text),
   sendEnter: () => ipcRenderer.invoke("send-enter"),
 
   // 操作模式：把辨識文字當語音指令派發
@@ -133,10 +126,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.on("tts-stop", handler);
     return () => ipcRenderer.removeListener("tts-stop", handler);
   },
-
-  // 焦點管理 (Windows: 儲存和恢復前景視窗)
-  saveForegroundWindow: () => ipcRenderer.invoke("save-foreground-window"),
-  restoreForegroundWindow: () => ipcRenderer.invoke("restore-foreground-window"),
 
   // 数据库操作
   saveTranscription: (data) =>
@@ -180,8 +169,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.invoke("export-dictionary"),
   importDictionary: (mode) =>
     ipcRenderer.invoke("import-dictionary", mode),
-  clearDictionary: () =>
-    ipcRenderer.invoke("clear-dictionary"),
 
   // 熱詞功能
   getHotwords: () => ipcRenderer.invoke("get-hotwords"),
@@ -189,31 +176,16 @@ contextBridge.exposeInMainWorld("electronAPI", {
   addHotword: (word) => ipcRenderer.invoke("add-hotword", word),
   removeHotword: (word) => ipcRenderer.invoke("remove-hotword", word),
 
-  // 设置管理
-  getSettings: () => ipcRenderer.invoke("get-settings"),
   getAllSettings: () => ipcRenderer.invoke("get-all-settings"),
   getSetting: (key, defaultValue) => ipcRenderer.invoke("get-setting", key, defaultValue),
   setSetting: (key, value) => ipcRenderer.invoke("set-setting", key, value),
-  saveSetting: (key, value) => ipcRenderer.invoke("save-setting", key, value),
-  resetSettings: () => ipcRenderer.invoke("reset-settings"),
 
   // 热键管理
   registerHotkey: (hotkey) => ipcRenderer.invoke("register-hotkey", hotkey),
   unregisterHotkey: (hotkey) => ipcRenderer.invoke("unregister-hotkey", hotkey),
-  getCurrentHotkey: () => ipcRenderer.invoke("get-current-hotkey"),
   
-  // F2热键管理
-  registerF2Hotkey: () => ipcRenderer.invoke("register-f2-hotkey"),
-  unregisterF2Hotkey: () => ipcRenderer.invoke("unregister-f2-hotkey"),
   setRecordingState: (isRecording) => ipcRenderer.invoke("set-recording-state", isRecording),
-  getRecordingState: () => ipcRenderer.invoke("get-recording-state"),
-  
-  // F2双击事件监听
-  onF2DoubleClick: (callback) => {
-    ipcRenderer.on("f2-double-click", callback);
-    return () => ipcRenderer.removeListener("f2-double-click", callback);
-  },
-  
+
   // 热键触发事件监听
   onHotkeyTriggered: (callback) => {
     ipcRenderer.on("hotkey-triggered", callback);
@@ -224,10 +196,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // TypeLess 模式（按住錄音）API
   // =====================================================
   enableTypelessMode: (hotkey) => ipcRenderer.invoke("enable-typeless-mode", hotkey),
-  disableTypelessMode: () => ipcRenderer.invoke("disable-typeless-mode"),
-  getTypelessStatus: () => ipcRenderer.invoke("get-typeless-status"),
   syncTypelessState: (isRecording) => ipcRenderer.invoke("sync-typeless-state", isRecording),
-  setTypelessHotkey: (hotkey) => ipcRenderer.invoke("set-typeless-hotkey", hotkey),
   setTypelessTrigger: (triggerId) => ipcRenderer.invoke("set-typeless-trigger", triggerId),
 
   // TypeLess 事件監聽
@@ -248,7 +217,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // 自定義快捷鍵設定 API
   // =====================================================
   getHotkeySettings: () => ipcRenderer.invoke("get-hotkey-settings"),
-  getHotkeyDefaults: () => ipcRenderer.invoke("get-hotkey-defaults"),
   validateHotkey: (accelerator, excludeActionId) =>
     ipcRenderer.invoke("validate-hotkey", accelerator, excludeActionId),
   setActionHotkey: (actionId, accelerator) =>
@@ -262,13 +230,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
     return () => ipcRenderer.removeListener("hotkey-action", callback);
   },
 
-  // 監聽快捷鍵變更事件（跨視窗通知）
-  onHotkeyChanged: (callback) => {
-    const handler = (event, data) => callback(data);
-    ipcRenderer.on("hotkey-changed", handler);
-    return () => ipcRenderer.removeListener("hotkey-changed", handler);
-  },
-
   // 監聽設定變更事件（跨視窗通知）
   onSettingChanged: (callback) => {
     const handler = (event, data) => callback(data);
@@ -278,76 +239,28 @@ contextBridge.exposeInMainWorld("electronAPI", {
 
   // 文件操作
   exportTranscriptions: (format) => ipcRenderer.invoke("export-transcriptions", format),
-  importSettings: () => ipcRenderer.invoke("import-settings"),
-  exportSettings: () => ipcRenderer.invoke("export-settings"),
 
   // 音訊檔案操作
   getAudioFile: (audioPath) => ipcRenderer.invoke("get-audio-file", audioPath),
   saveAudioFile: (audioPath, savePath) => ipcRenderer.invoke("save-audio-file", audioPath, savePath),
   showSaveDialog: (options) => ipcRenderer.invoke("show-save-dialog", options),
 
-  // 系统信息
-  getSystemInfo: () => ipcRenderer.invoke("get-system-info"),
-  checkPermissions: () => ipcRenderer.invoke("check-permissions"),
-  requestPermissions: () => ipcRenderer.invoke("request-permissions"),
-  testAccessibilityPermission: () => ipcRenderer.invoke("test-accessibility-permission"),
-  openSystemPermissions: () => ipcRenderer.invoke("open-system-permissions"),
-
   // 应用信息
   getAppVersion: () => ipcRenderer.invoke("get-app-version"),
-  checkForUpdates: () => ipcRenderer.invoke("check-for-updates"),
 
   // 调试和日志
   log: (level, message) => ipcRenderer.invoke("log", level, message),
-  getDebugInfo: () => ipcRenderer.invoke("get-debug-info"),
 
-  // 事件监听
-  onTranscriptionUpdate: (callback) => {
-    ipcRenderer.on("transcription-update", callback);
-    return () => ipcRenderer.removeListener("transcription-update", callback);
-  },
   onProcessingUpdate: (callback) => {
     ipcRenderer.on("processing-update", callback);
     return () => ipcRenderer.removeListener("processing-update", callback);
   },
-  onError: (callback) => {
-    ipcRenderer.on("error", callback);
-    return () => ipcRenderer.removeListener("error", callback);
-  },
-  onSettingsUpdate: (callback) => {
-    ipcRenderer.on("settings-update", callback);
-    return () => ipcRenderer.removeListener("settings-update", callback);
-  },
 
-  // 控制面板相关
-  openControlPanel: () => ipcRenderer.invoke("open-control-panel"),
-  closeControlPanel: () => ipcRenderer.invoke("close-control-panel"),
-
-  // 历史记录窗口相关
-  openHistoryWindow: () => ipcRenderer.invoke("open-history-window"),
   closeHistoryWindow: () => ipcRenderer.invoke("close-history-window"),
-  hideHistoryWindow: () => ipcRenderer.invoke("hide-history-window"),
 
   // 设置窗口相关
   openSettingsWindow: () => ipcRenderer.invoke("open-settings-window"),
-  closeSettingsWindow: () => ipcRenderer.invoke("close-settings-window"),
   hideSettingsWindow: () => ipcRenderer.invoke("hide-settings-window"),
-
-  // 中文特定功能
-  detectLanguage: (text) => ipcRenderer.invoke("detect-language", text),
-  segmentChinese: (text) => ipcRenderer.invoke("segment-chinese", text),
-  addPunctuation: (text) => ipcRenderer.invoke("add-punctuation", text),
-
-  // 音频处理
-  convertAudioFormat: (audioData, targetFormat) => 
-    ipcRenderer.invoke("convert-audio-format", audioData, targetFormat),
-  enhanceAudio: (audioData) => ipcRenderer.invoke("enhance-audio", audioData),
-
-  // 模型管理
-  downloadModel: (modelName) => ipcRenderer.invoke("download-model", modelName),
-  getAvailableModels: () => ipcRenderer.invoke("get-available-models"),
-  getCurrentModel: () => ipcRenderer.invoke("get-current-model"),
-  switchModel: (modelName) => ipcRenderer.invoke("switch-model", modelName),
 
   // 模型下载进度监听
   onModelDownloadProgress: (callback) => {
@@ -355,30 +268,4 @@ contextBridge.exposeInMainWorld("electronAPI", {
     return () => ipcRenderer.removeListener("model-download-progress", callback);
   },
 
-  // 性能监控
-  getPerformanceStats: () => ipcRenderer.invoke("get-performance-stats"),
-  clearPerformanceStats: () => ipcRenderer.invoke("clear-performance-stats")
 });
-
-// 添加一些实用的常量
-contextBridge.exposeInMainWorld("constants", {
-  APP_NAME: "聲聲慢 (SpeakSlow)",
-  VERSION: "1.0.0",
-  SUPPORTED_AUDIO_FORMATS: ["wav", "mp3", "m4a", "flac"],
-  SUPPORTED_EXPORT_FORMATS: ["txt", "docx", "pdf", "json"],
-  DEFAULT_HOTKEY: "CommandOrControl+Shift+Space",
-  MAX_RECORDING_DURATION: 300000, // 5分钟
-  MAX_TEXT_LENGTH: 10000,
-  CHINESE_LANGUAGE_CODES: ["zh", "zh-CN", "zh-TW", "zh-HK"]
-});
-
-// 添加调试信息（仅在开发模式下）
-if (process.env.NODE_ENV === "development") {
-  contextBridge.exposeInMainWorld("debug", {
-    getElectronVersion: () => process.versions.electron,
-    getNodeVersion: () => process.versions.node,
-    getChromeVersion: () => process.versions.chrome,
-    getPlatform: () => process.platform,
-    getArch: () => process.arch
-  });
-}

@@ -72,17 +72,6 @@ module.exports = function register(ctx) {
     }
   });
 
-  // 录音相关
-  ipcMain.handle("start-recording", async () => {
-    // TODO: 实现录音开始功能
-    return { success: true };
-  });
-
-  ipcMain.handle("stop-recording", async () => {
-    // TODO: 实现录音停止功能
-    return { success: true };
-  });
-
   // Sherpa ASR 相关
   ipcMain.handle("check-sherpa-status", async () => {
     // 不在這裡 console.log：模型還沒就緒時前端每 3 秒輪詢一次（useModelStatus），
@@ -92,10 +81,6 @@ module.exports = function register(ctx) {
       ...status,
       server_ready: ctx.sherpaManager.serverReady
     };
-  });
-
-  ipcMain.handle("sherpa-status", async () => {
-    return await ctx.sherpaManager.checkStatus();
   });
 
   // 模型文件管理
@@ -271,74 +256,6 @@ module.exports = function register(ctx) {
     } catch (error) {
       ctx.logger.error("刪除熱詞失敗:", error);
       return { success: false, error: error.message };
-    }
-  });
-
-  // 模型管理 - 更新为实际功能
-  ipcMain.handle("download-model", async (event, modelName) => {
-    // 使用统一的模型下载功能
-    return await ctx.sherpaManager.downloadModels((progress) => {
-      event.sender.send("model-download-progress", progress);
-    });
-  });
-
-  ipcMain.handle("get-available-models", () => {
-    // 返回 Sherpa 支持的模型列表
-    return {
-      models: [
-        {
-          name: "sherpa-onnx-paraformer-zh",
-          displayName: "Sherpa Paraformer (中文)",
-          type: "asr",
-          size: "約 220MB",
-          description: "Sherpa-ONNX 中文語音識別模型"
-        }
-      ]
-    };
-  });
-
-  ipcMain.handle("get-current-model", async () => {
-    const status = await ctx.sherpaManager.checkStatus();
-    return {
-      model: "sherpa-onnx-paraformer-zh",
-      status: status.models_downloaded ? "ready" : "not_downloaded",
-      details: status
-    };
-  });
-
-  ipcMain.handle("switch-model", (event, modelName) => {
-    // Sherpa 目前使用固定模型，暂不支持切换
-    return {
-      success: false,
-      error: "Sherpa 目前使用固定模型，暂不支持切换"
-    };
-  });
-
-  ipcMain.handle("test-sherpa-environment", async () => {
-    try {
-      ctx.logger && ctx.logger.info && ctx.logger.info('开始测试Sherpa环境');
-
-      const sherpaStatus = await ctx.sherpaManager.checkStatus();
-
-      const testResult = {
-        success: true,
-        sherpaStatus,
-        timestamp: new Date().toISOString()
-      };
-
-      ctx.logger && ctx.logger.info && ctx.logger.info('Sherpa环境测试完成', testResult);
-
-      return testResult;
-    } catch (error) {
-      const errorResult = {
-        success: false,
-        error: error.message,
-        timestamp: new Date().toISOString()
-      };
-
-      ctx.logger && ctx.logger.error && ctx.logger.error('Sherpa环境测试失败', errorResult);
-
-      return errorResult;
     }
   });
 
