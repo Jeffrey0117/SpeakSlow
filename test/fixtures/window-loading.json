@@ -1,0 +1,392 @@
+{
+  "development": {
+    "createMainWindow": [
+      {
+        "step": "new BrowserWindow",
+        "options": {
+          "width": 472,
+          "height": 470,
+          "frame": false,
+          "transparent": true,
+          "alwaysOnTop": true,
+          "resizable": false,
+          "skipTaskbar": true,
+          "movable": true,
+          "webPreferences": {
+            "nodeIntegration": false,
+            "contextIsolation": true,
+            "preload": "preload.js"
+          }
+        }
+      },
+      {
+        "step": "loadURL",
+        "args": [
+          "http://localhost:5173"
+        ]
+      }
+    ],
+    "createControlPanelWindow": [
+      {
+        "step": "new BrowserWindow",
+        "options": {
+          "width": 800,
+          "height": 600,
+          "show": false,
+          "title": "聲聲慢 - 極速語音轉錄",
+          "webPreferences": {
+            "nodeIntegration": false,
+            "contextIsolation": true,
+            "preload": "preload.js"
+          }
+        }
+      },
+      {
+        "step": "loadURL",
+        "args": [
+          "http://localhost:5173?panel=control"
+        ]
+      }
+    ],
+    "createHistoryWindow": [
+      {
+        "step": "new BrowserWindow",
+        "options": {
+          "width": 1000,
+          "height": 700,
+          "show": false,
+          "title": "轉錄歷史 - 聲聲慢",
+          "alwaysOnTop": true,
+          "webPreferences": {
+            "nodeIntegration": false,
+            "contextIsolation": true,
+            "preload": "preload.js"
+          }
+        }
+      },
+      {
+        "step": "loadURL",
+        "args": [
+          "http://localhost:5173/history.html"
+        ]
+      }
+    ],
+    "createSettingsWindow": [
+      {
+        "step": "new BrowserWindow",
+        "options": {
+          "width": 920,
+          "height": 780,
+          "minWidth": 820,
+          "minHeight": 640,
+          "show": false,
+          "title": "設定 - 聲聲慢",
+          "frame": false,
+          "webPreferences": {
+            "nodeIntegration": false,
+            "contextIsolation": true,
+            "preload": "preload.js"
+          }
+        }
+      },
+      {
+        "step": "loadURL",
+        "args": [
+          "http://localhost:5173?page=settings"
+        ]
+      }
+    ],
+    "createTypelessIndicatorWindow": [
+      {
+        "step": "new BrowserWindow",
+        "options": {
+          "width": 240,
+          "height": 72,
+          "x": 840,
+          "y": 944,
+          "frame": false,
+          "transparent": true,
+          "alwaysOnTop": true,
+          "resizable": false,
+          "skipTaskbar": true,
+          "focusable": false,
+          "show": false,
+          "webPreferences": {
+            "nodeIntegration": false,
+            "contextIsolation": true,
+            "preload": "preload.js"
+          }
+        }
+      },
+      {
+        "step": "loadURL",
+        "args": [
+          "http://localhost:5173?page=typeless-indicator"
+        ]
+      }
+    ],
+    "createOnboardingWindow": [
+      {
+        "step": "new BrowserWindow",
+        "options": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1040,
+          "frame": false,
+          "transparent": true,
+          "resizable": false,
+          "movable": false,
+          "skipTaskbar": true,
+          "alwaysOnTop": true,
+          "show": false,
+          "webPreferences": {
+            "nodeIntegration": false,
+            "contextIsolation": true,
+            "preload": "preload.js"
+          }
+        }
+      },
+      {
+        "step": "loadURL",
+        "args": [
+          "http://localhost:5173?page=onboarding"
+        ]
+      }
+    ],
+    "createCheatSheetWindow": [
+      {
+        "step": "new BrowserWindow",
+        "options": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1040,
+          "frame": false,
+          "transparent": true,
+          "resizable": false,
+          "movable": false,
+          "skipTaskbar": true,
+          "alwaysOnTop": true,
+          "show": false,
+          "webPreferences": {
+            "nodeIntegration": false,
+            "contextIsolation": true,
+            "preload": "preload.js"
+          }
+        }
+      },
+      {
+        "step": "loadURL",
+        "args": [
+          "http://localhost:5173?page=cheat-sheet"
+        ]
+      }
+    ]
+  },
+  "production": {
+    "createMainWindow": [
+      {
+        "step": "new BrowserWindow",
+        "options": {
+          "width": 472,
+          "height": 470,
+          "frame": false,
+          "transparent": true,
+          "alwaysOnTop": true,
+          "resizable": false,
+          "skipTaskbar": true,
+          "movable": true,
+          "webPreferences": {
+            "nodeIntegration": false,
+            "contextIsolation": true,
+            "preload": "preload.js"
+          }
+        }
+      },
+      {
+        "step": "loadFile",
+        "args": [
+          "src/dist/index.html"
+        ]
+      }
+    ],
+    "createControlPanelWindow": [
+      {
+        "step": "new BrowserWindow",
+        "options": {
+          "width": 800,
+          "height": 600,
+          "show": false,
+          "title": "聲聲慢 - 極速語音轉錄",
+          "webPreferences": {
+            "nodeIntegration": false,
+            "contextIsolation": true,
+            "preload": "preload.js"
+          }
+        }
+      },
+      {
+        "step": "loadFile",
+        "args": [
+          "src/dist/index.html",
+          {
+            "query": {
+              "panel": "control"
+            }
+          }
+        ]
+      }
+    ],
+    "createHistoryWindow": [
+      {
+        "step": "new BrowserWindow",
+        "options": {
+          "width": 1000,
+          "height": 700,
+          "show": false,
+          "title": "轉錄歷史 - 聲聲慢",
+          "alwaysOnTop": true,
+          "webPreferences": {
+            "nodeIntegration": false,
+            "contextIsolation": true,
+            "preload": "preload.js"
+          }
+        }
+      },
+      {
+        "step": "loadFile",
+        "args": [
+          "src/dist/history.html"
+        ]
+      }
+    ],
+    "createSettingsWindow": [
+      {
+        "step": "new BrowserWindow",
+        "options": {
+          "width": 920,
+          "height": 780,
+          "minWidth": 820,
+          "minHeight": 640,
+          "show": false,
+          "title": "設定 - 聲聲慢",
+          "frame": false,
+          "webPreferences": {
+            "nodeIntegration": false,
+            "contextIsolation": true,
+            "preload": "preload.js"
+          }
+        }
+      },
+      {
+        "step": "loadFile",
+        "args": [
+          "src/dist/settings.html"
+        ]
+      }
+    ],
+    "createTypelessIndicatorWindow": [
+      {
+        "step": "new BrowserWindow",
+        "options": {
+          "width": 240,
+          "height": 72,
+          "x": 840,
+          "y": 944,
+          "frame": false,
+          "transparent": true,
+          "alwaysOnTop": true,
+          "resizable": false,
+          "skipTaskbar": true,
+          "focusable": false,
+          "show": false,
+          "webPreferences": {
+            "nodeIntegration": false,
+            "contextIsolation": true,
+            "preload": "preload.js"
+          }
+        }
+      },
+      {
+        "step": "loadFile",
+        "args": [
+          "src/dist/index.html",
+          {
+            "query": {
+              "page": "typeless-indicator"
+            }
+          }
+        ]
+      }
+    ],
+    "createOnboardingWindow": [
+      {
+        "step": "new BrowserWindow",
+        "options": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1040,
+          "frame": false,
+          "transparent": true,
+          "resizable": false,
+          "movable": false,
+          "skipTaskbar": true,
+          "alwaysOnTop": true,
+          "show": false,
+          "webPreferences": {
+            "nodeIntegration": false,
+            "contextIsolation": true,
+            "preload": "preload.js"
+          }
+        }
+      },
+      {
+        "step": "loadFile",
+        "args": [
+          "src/dist/index.html",
+          {
+            "query": {
+              "page": "onboarding"
+            }
+          }
+        ]
+      }
+    ],
+    "createCheatSheetWindow": [
+      {
+        "step": "new BrowserWindow",
+        "options": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1040,
+          "frame": false,
+          "transparent": true,
+          "resizable": false,
+          "movable": false,
+          "skipTaskbar": true,
+          "alwaysOnTop": true,
+          "show": false,
+          "webPreferences": {
+            "nodeIntegration": false,
+            "contextIsolation": true,
+            "preload": "preload.js"
+          }
+        }
+      },
+      {
+        "step": "loadFile",
+        "args": [
+          "src/dist/index.html",
+          {
+            "query": {
+              "page": "cheat-sheet"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,5 +1,6 @@
 const { BrowserWindow } = require("electron");
 const path = require("path");
+const { LOCAL_DEV_ORIGIN } = require("./navigationGuard");
 
 class WindowManager {
   constructor(databaseManager = null) {
@@ -57,6 +58,24 @@ class WindowManager {
     }
   }
 
+  // 每個視窗都一樣的安全設定：畫面拿不到 Node，只能透過 preload.js 給的 electronAPI
+  _webPreferences() {
+    return {
+      nodeIntegration: false,
+      contextIsolation: true,
+      preload: path.join(__dirname, "..", "..", "preload.js"),
+    };
+  }
+
+  // 載入畫面：開發時載 Vite 的網址（devPath 接在後面），正式版載打包好的檔（可帶 query）
+  _loadPage(win, { devPath = "", file, query = null }) {
+    if (process.env.NODE_ENV === "development") {
+      return win.loadURL(`${LOCAL_DEV_ORIGIN}${devPath}`);
+    }
+    const target = path.join(__dirname, "..", "dist", file);
+    return query ? win.loadFile(target, { query }) : win.loadFile(target);
+  }
+
   async createMainWindow() {
     if (this.mainWindow) {
       this.mainWindow.focus();
@@ -83,11 +102,7 @@ class WindowManager {
       resizable: false,
       skipTaskbar: process.platform === "win32",
       movable: true,
-      webPreferences: {
-        nodeIntegration: false,
-        contextIsolation: true,
-        preload: path.join(__dirname, "..", "..", "preload.js"),
-      },
+      webPreferences: this._webPreferences(),
     });
 
     // 縮放自癒（主面板歪掉的真兇）：面板是固定 472px 的視窗，網頁縮放一旦被誤觸
@@ -104,13 +119,7 @@ class WindowManager {
       } catch (e) { /* ignore */ }
     });
 
-    const isDev = process.env.NODE_ENV === "development";
-
-    if (isDev) {
-      await this.mainWindow.loadURL("http://localhost:5173");
-    } else {
-      await this.mainWindow.loadFile(path.join(__dirname, "..", "dist", "index.html"));
-    }
+    await this._loadPage(this.mainWindow, { file: "index.html" });
 
     // 監聽縮小事件
     this.mainWindow.on("minimize", (event) => {
@@ -209,23 +218,10 @@ class WindowManager {
       height: 600,
       show: false,
       title: "聲聲慢 - 極速語音轉錄",
-      webPreferences: {
-        nodeIntegration: false,
-        contextIsolation: true,
-        preload: path.join(__dirname, "..", "..", "preload.js"),
-      },
+      webPreferences: this._webPreferences(),
     });
 
-    const isDev = process.env.NODE_ENV === "development";
-
-    if (isDev) {
-      await this.controlPanelWindow.loadURL("http://localhost:5173?panel=control");
-    } else {
-      await this.controlPanelWindow.loadFile(
-        path.join(__dirname, "..", "dist", "index.html"),
-        { query: { panel: "control" } }
-      );
-    }
+    await this._loadPage(this.controlPanelWindow, { devPath: "?panel=control", file: "index.html", query: { panel: "control" } });
 
     this.controlPanelWindow.on("closed", () => {
       this.controlPanelWindow = null;
@@ -246,22 +242,10 @@ class WindowManager {
       show: false,
       title: "轉錄歷史 - 聲聲慢",
       alwaysOnTop: true,
-      webPreferences: {
-        nodeIntegration: false,
-        contextIsolation: true,
-        preload: path.join(__dirname, "..", "..", "preload.js"),
-      },
+      webPreferences: this._webPreferences(),
     });
 
-    const isDev = process.env.NODE_ENV === "development";
-
-    if (isDev) {
-      await this.historyWindow.loadURL("http://localhost:5173/history.html");
-    } else {
-      await this.historyWindow.loadFile(
-        path.join(__dirname, "..", "dist", "history.html")
-      );
-    }
+    await this._loadPage(this.historyWindow, { devPath: "/history.html", file: "history.html" });
 
     this.historyWindow.on("closed", () => {
       this.historyWindow = null;
@@ -285,22 +269,10 @@ class WindowManager {
       title: "設定 - 聲聲慢",
       frame: false,          // 移除原生標題列（改用 settings.jsx 內的自訂標題列）
       // 不置頂：設定是一般工作視窗，強制 always-on-top 會擋住使用者對照其他視窗（issue #31）
-      webPreferences: {
-        nodeIntegration: false,
-        contextIsolation: true,
-        preload: path.join(__dirname, "..", "..", "preload.js"),
-      },
+      webPreferences: this._webPreferences(),
     });
 
-    const isDev = process.env.NODE_ENV === "development";
-
-    if (isDev) {
-      await this.settingsWindow.loadURL("http://localhost:5173?page=settings");
-    } else {
-      await this.settingsWindow.loadFile(
-        path.join(__dirname, "..", "dist", "settings.html")
-      );
-    }
+    await this._loadPage(this.settingsWindow, { devPath: "?page=settings", file: "settings.html" });
 
     this.settingsWindow.on("closed", () => {
       this.settingsWindow = null;
@@ -402,11 +374,7 @@ class WindowManager {
       skipTaskbar: true,
       focusable: false,
       show: false,
-      webPreferences: {
-        nodeIntegration: false,
-        contextIsolation: true,
-        preload: path.join(__dirname, "..", "..", "preload.js"),
-      },
+      webPreferences: this._webPreferences(),
     });
 
     // 錄音藥丸永遠最高：用最高層級 'screen-saver' 壓過全螢幕影片播放器等，
@@ -416,16 +384,7 @@ class WindowManager {
       this.typelessIndicatorWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
     } catch (e) { /* ignore */ }
 
-    const isDev = process.env.NODE_ENV === "development";
-
-    if (isDev) {
-      await this.typelessIndicatorWindow.loadURL("http://localhost:5173?page=typeless-indicator");
-    } else {
-      await this.typelessIndicatorWindow.loadFile(
-        path.join(__dirname, "..", "dist", "index.html"),
-        { query: { page: "typeless-indicator" } }
-      );
-    }
+    await this._loadPage(this.typelessIndicatorWindow, { devPath: "?page=typeless-indicator", file: "index.html", query: { page: "typeless-indicator" } });
 
     // 指示器視窗 console 轉發到主程序 log（除錯透明視窗「沒出現」問題）
     this.typelessIndicatorWindow.webContents.on("console-message", (e, level, message) => {
@@ -642,24 +601,12 @@ class WindowManager {
       skipTaskbar: true,
       alwaysOnTop: true,
       show: false,
-      webPreferences: {
-        nodeIntegration: false,
-        contextIsolation: true,
-        preload: path.join(__dirname, "..", "..", "preload.js"),
-      },
+      webPreferences: this._webPreferences(),
     });
     // 教學過程要能按到全域快捷鍵並看到回饋，所以壓在最上層
     this.onboardingWindow.setAlwaysOnTop(true, "screen-saver");
 
-    const isDev = process.env.NODE_ENV === "development";
-    if (isDev) {
-      await this.onboardingWindow.loadURL("http://localhost:5173?page=onboarding");
-    } else {
-      await this.onboardingWindow.loadFile(
-        path.join(__dirname, "..", "dist", "index.html"),
-        { query: { page: "onboarding" } }
-      );
-    }
+    await this._loadPage(this.onboardingWindow, { devPath: "?page=onboarding", file: "index.html", query: { page: "onboarding" } });
 
     this.onboardingWindow.on("closed", () => {
       this.onboardingWindow = null;
@@ -683,23 +630,11 @@ class WindowManager {
       x: wa.x, y: wa.y, width: wa.width, height: wa.height,
       frame: false, transparent: true, resizable: false, movable: false,
       skipTaskbar: true, alwaysOnTop: true, show: false,
-      webPreferences: {
-        nodeIntegration: false,
-        contextIsolation: true,
-        preload: path.join(__dirname, "..", "..", "preload.js"),
-      },
+      webPreferences: this._webPreferences(),
     });
     this.cheatSheetWindow.setAlwaysOnTop(true, "screen-saver");
 
-    const isDev = process.env.NODE_ENV === "development";
-    if (isDev) {
-      await this.cheatSheetWindow.loadURL("http://localhost:5173?page=cheat-sheet");
-    } else {
-      await this.cheatSheetWindow.loadFile(
-        path.join(__dirname, "..", "dist", "index.html"),
-        { query: { page: "cheat-sheet" } }
-      );
-    }
+    await this._loadPage(this.cheatSheetWindow, { devPath: "?page=cheat-sheet", file: "index.html", query: { page: "cheat-sheet" } });
     this.cheatSheetWindow.on("closed", () => { this.cheatSheetWindow = null; });
     this.cheatSheetWindow.show();
     this.cheatSheetWindow.focus();

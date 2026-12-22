@@ -60,4 +60,4 @@ function hardenNavigation(contents, deps = {}) {
   });
 }
 
-module.exports = { hardenNavigation, isLocalContent };
+module.exports = { hardenNavigation, isLocalContent, LOCAL_DEV_ORIGIN };
