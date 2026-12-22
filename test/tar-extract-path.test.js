@@ -93,7 +93,7 @@ test("下載的壓縮檔放在模型目錄底下，不放 tmpdir（跨磁碟會�
   // 下載目的地與解壓目標必須同一顆磁碟，否則 path.relative 會算出 "D:/..."
   // 這種帶磁碟代號的字串，又踩回同一個 tar 地雷。
   const source = fs.readFileSync(
-    path.join(__dirname, "..", "src", "helpers", "sherpaManager.js"),
+    path.join(__dirname, "..", "src", "helpers", "sherpaModelFiles.js"),
     "utf8"
   );
   const tarPathAssignments = source
