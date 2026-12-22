@@ -15,6 +15,12 @@ services:
     environment:
       - HOST=0.0.0.0
       - PORT=8765
+      # 只有這些網頁來源可以呼叫 API（逗號分隔，不接受 *）
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://speakslow.app,https://www.speakslow.app}
+      # 修改熱詞要帶的 X-API-Token；留空 = 外面的人都不能改
+      - API_TOKEN=${API_TOKEN:-}
+      # 單次音訊大小上限（bytes），預設 25MB
+      - MAX_AUDIO_BYTES=${MAX_AUDIO_BYTES:-26214400}
     restart: always
     networks:
       - internal

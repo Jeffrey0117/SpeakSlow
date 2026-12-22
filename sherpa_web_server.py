@@ -17,13 +17,24 @@ from contextlib import asynccontextmanager
 from typing import Optional
 
 import numpy as np
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, UploadFile, File
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, UploadFile, File, Request, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 # 導入現有的 SherpaServer
 from sherpa_server import SherpaServer, to_traditional, add_punctuation
+from web_security import (
+    AudioTooLarge,
+    BodyLimitMiddleware,
+    allowed_origins,
+    ensure_within_limit,
+    is_origin_allowed,
+    is_write_authorized,
+    max_audio_bytes,
+    resolve_bind_host,
+    safe_audio_suffix,
+)
 
 # 設置日誌
 logging.basicConfig(
@@ -109,13 +120,19 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS 配置
+# 這個服務沒有帳號系統：能擋的就是「誰的網頁可以叫它」和「一次能塞多大」。
+ALLOWED_ORIGINS = allowed_origins()
+MAX_AUDIO_BYTES = max_audio_bytes()
+# Base64 會讓 body 比音訊本身大 4/3，再留一點給 JSON / multipart 的外框。
+MAX_BODY_BYTES = MAX_AUDIO_BYTES * 4 // 3 + 64 * 1024
+
+app.add_middleware(BodyLimitMiddleware, max_bytes=MAX_BODY_BYTES)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # 生產環境應限制來源
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=ALLOWED_ORIGINS,  # 用 ALLOWED_ORIGINS 環境變數設定，不接受 *
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "X-API-Token"],
 )
 
 
@@ -172,12 +189,25 @@ async def transcribe_audio(request: TranscribeRequest):
 
     start_time = time.time()
 
+    # format 會變成暫存檔的副檔名：只收白名單，不然 "/../x.bat" 能寫到暫存資料夾外
     try:
-        # 解碼 Base64 音訊
-        audio_bytes = base64.b64decode(request.audio_data)
+        suffix = safe_audio_suffix(request.format)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="不支援的音訊格式")
 
+    try:
+        audio_bytes = base64.b64decode(request.audio_data)
+    except Exception:
+        raise HTTPException(status_code=400, detail="音訊不是有效的 Base64")
+
+    try:
+        ensure_within_limit(len(audio_bytes), MAX_AUDIO_BYTES)
+    except AudioTooLarge:
+        raise HTTPException(status_code=413, detail="音訊超過大小上限")
+
+    try:
         # 保存為臨時文件
-        with tempfile.NamedTemporaryFile(suffix=f".{request.format}", delete=False) as f:
+        with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as f:
             f.write(audio_bytes)
             temp_path = f.name
 
@@ -225,13 +255,22 @@ async def transcribe_file(file: UploadFile = File(...)):
 
     start_time = time.time()
 
-    # 獲取文件擴展名
-    ext = os.path.splitext(file.filename or "audio.wav")[1] or ".wav"
+    # 副檔名一樣只收白名單
+    try:
+        ext = safe_audio_suffix(os.path.splitext(file.filename or "audio.wav")[1] or ".wav")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="不支援的音訊格式")
+
+    # 多讀 1 byte 就知道有沒有超過，不必把整個超大檔讀進記憶體
+    content = await file.read(MAX_AUDIO_BYTES + 1)
+    try:
+        ensure_within_limit(len(content), MAX_AUDIO_BYTES)
+    except AudioTooLarge:
+        raise HTTPException(status_code=413, detail="音訊超過大小上限")
 
     try:
         # 保存上傳的文件
         with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as f:
-            content = await file.read()
             f.write(content)
             temp_path = f.name
 
@@ -279,8 +318,16 @@ async def get_hotwords():
 
 
 @app.post("/hotwords")
-async def set_hotwords(config: HotwordsConfig):
-    """設置熱詞配置"""
+async def set_hotwords(
+    config: HotwordsConfig,
+    request: Request,
+    x_api_token: Optional[str] = Header(default=None),
+):
+    """設置熱詞配置（會改到所有人的辨識結果，所以要驗身分）"""
+    client_host = request.client.host if request.client else None
+    if not is_write_authorized(x_api_token, client_host):
+        raise HTTPException(status_code=403, detail="沒有權限修改熱詞")
+
     if not sherpa:
         raise HTTPException(status_code=503, detail="服務未初始化")
 
@@ -331,6 +378,11 @@ async def websocket_stream(websocket: WebSocket):
     - {"type": "error", "message": "..."} - 錯誤
     - {"type": "pong"} - 心跳響應
     """
+    # WebSocket 不受 CORS 保護：別的網站的網頁也連得進來，要自己看 Origin
+    if not is_origin_allowed(websocket.headers.get("origin"), ALLOWED_ORIGINS):
+        await websocket.close(code=1008)
+        return
+
     session_id = str(uuid.uuid4())
     await manager.connect(websocket, session_id)
 
@@ -350,7 +402,8 @@ async def websocket_stream(websocket: WebSocket):
         })
 
         # 音訊緩衝區（用於離線模式）
-        audio_buffer = []
+        # 用一塊 bytearray 累積，不用 list：很多極小的片段時，list 每個元素的額外開銷會遠超過音訊本身
+        audio_buffer = bytearray()
         is_recording = False
 
         while True:
@@ -379,7 +432,7 @@ async def websocket_stream(websocket: WebSocket):
             elif msg_type == "start":
                 # 開始錄音
                 is_recording = True
-                audio_buffer = []
+                audio_buffer = bytearray()
 
                 if sherpa and sherpa.streaming_initialized:
                     # 初始化串流會話
@@ -403,8 +456,18 @@ async def websocket_stream(websocket: WebSocket):
                 try:
                     audio_chunk = base64.b64decode(audio_b64)
 
+                    # 不送 stop 一直灌音訊會把記憶體吃光：累積超過上限就斷線
+                    if len(audio_buffer) + len(audio_chunk) > MAX_AUDIO_BYTES:
+                        audio_buffer = bytearray()
+                        await websocket.send_json({
+                            "type": "error",
+                            "message": "音訊超過大小上限"
+                        })
+                        await websocket.close(code=1009)
+                        break
+
                     # 不論模式都累積原始音訊：停止時用離線模型重辨識整段（更準）
-                    audio_buffer.append(audio_chunk)
+                    audio_buffer.extend(audio_chunk)
 
                     if sherpa and sherpa.streaming_initialized:
                         # 串流模式：即時辨識（partial 僅作即時預覽）
@@ -432,7 +495,7 @@ async def websocket_stream(websocket: WebSocket):
 
                 # 用累積的原始音訊跑離線辨識（混合模式：串流即時預覽 + 離線精準定稿）
                 if audio_buffer and sherpa:
-                    full_audio = b"".join(audio_buffer)
+                    full_audio = bytes(audio_buffer)
 
                     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
                         import struct
@@ -470,7 +533,7 @@ async def websocket_stream(websocket: WebSocket):
                 })
 
                 # 清空緩衝區
-                audio_buffer = []
+                audio_buffer = bytearray()
 
     except WebSocketDisconnect:
         logger.info(f"WebSocket 斷開: {session_id}")
@@ -498,7 +561,8 @@ async def websocket_stream(websocket: WebSocket):
 if __name__ == "__main__":
     import uvicorn
 
-    host = os.getenv("HOST", "0.0.0.0")
+    # 預設只聽本機；要對外（Docker）得自己設 HOST=0.0.0.0
+    host = resolve_bind_host()
     port = int(os.getenv("PORT", "8765"))
 
     logger.info(f"啟動聲聲慢 Web API: http://{host}:{port}")

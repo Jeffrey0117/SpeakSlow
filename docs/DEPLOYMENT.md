@@ -119,8 +119,11 @@ models/
 
 | 變數 | 說明 | 預設值 |
 |------|------|--------|
-| `HOST` | API 綁定地址 | `0.0.0.0` |
+| `HOST` | API 綁定地址。預設只聽本機；Docker 的 compose 檔已設成 `0.0.0.0` | `127.0.0.1` |
 | `PORT` | API 端口 | `8765` |
+| `ALLOWED_ORIGINS` | 允許呼叫 API 的網頁來源，逗號分隔（例：`https://speakslow.app`）。不接受 `*`；WebSocket 也照這份名單擋 | 本機的 3000 / 5173 |
+| `API_TOKEN` | 修改熱詞（`POST /hotwords`）要帶的 `X-API-Token`。沒設時只有從本機連進來的才能改 | 無 |
+| `MAX_AUDIO_BYTES` | 單次音訊大小上限（上傳、Base64、WebSocket 累積都算） | `26214400`（25MB） |
 | `VITE_API_URL` | 前端 API 地址 | `http://localhost:8765` |
 | `VITE_WS_URL` | 前端 WebSocket 地址 | `ws://localhost:8765` |
 

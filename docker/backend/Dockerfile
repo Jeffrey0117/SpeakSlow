@@ -21,6 +21,8 @@ RUN pip install --no-cache-dir -r requirements-web.txt
 # Copy application code
 COPY sherpa_server.py .
 COPY sherpa_web_server.py .
+COPY web_security.py .
+COPY text_processing.py .
 
 # Copy models directory (if exists)
 # Models should be mounted as volume in production
