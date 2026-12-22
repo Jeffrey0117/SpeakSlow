@@ -171,49 +171,8 @@ class SherpaManager extends SherpaModelFiles {
     try {
       this.logger.info && this.logger.info("啟動 Sherpa 服務器...");
 
-      // 打包的 sherpa_server.exe 自帶 sherpa-onnx，免檢查系統 Python。
-      const _bundled = this.getBundledServerExe();
-      if (!(_bundled && fs.existsSync(_bundled))) {
-        const status = await this.checkSherpaInstallation();
-        if (!status.installed) {
-          this.logger.warn &&
-            this.logger.warn("Sherpa-ONNX 未安裝，跳過服務器啟動");
-          return;
-        }
-      }
-
-      // 打包後優先用 PyInstaller 的 sherpa_server.exe（免 Python）；開發退回 Python 腳本。
-      const bundledExe = this.getBundledServerExe();
-      const useBundled = bundledExe && fs.existsSync(bundledExe);
-
-      let command;
-      let baseArgs;
-      let serverPath;
-      if (useBundled) {
-        command = bundledExe;
-        baseArgs = [];
-        serverPath = bundledExe;
-      } else {
-        command = await this.findPythonExecutable();
-        serverPath = this.getSherpaServerPath();
-        baseArgs = [serverPath];
-      }
-
-      this.logger.info &&
-        this.logger.info("Sherpa 服務器配置", {
-          mode: useBundled ? "bundled-exe" : "python-script",
-          command,
-          serverPath,
-          serverExists: fs.existsSync(serverPath),
-        });
-
-      if (!fs.existsSync(serverPath)) {
-        this.logger.error &&
-          this.logger.error("Sherpa 服務器未找到，跳過服務器啟動", {
-            serverPath,
-          });
-        return;
-      }
+      const launch = await this._resolveServerLaunch();
+      if (!launch) return;
 
       this.setupIsolatedEnvironment();
       const pythonEnv = this.buildPythonEnvironment();
@@ -222,8 +181,8 @@ class SherpaManager extends SherpaModelFiles {
         const modelPath = this.getModelCachePath();
 
         this.serverProcess = spawn(
-          command,
-          [...baseArgs, "--model-dir", modelPath],
+          launch.command,
+          [...launch.baseArgs, "--model-dir", modelPath],
           {
             stdio: ["pipe", "pipe", "pipe"],
             ...(process.platform === "win32" ? { windowsHide: true } : {}),
@@ -231,44 +190,10 @@ class SherpaManager extends SherpaModelFiles {
           }
         );
 
-        let initResponseReceived = false;
+        // 後端回了第一行 JSON（不論成功或失敗）之後，啟動流程就算結束
+        const startup = { responded: false, resolve };
 
-        this.serverProcess.stdout.on("data", (data) => {
-          const lines = data
-            .toString()
-            .split("\n")
-            .filter((line) => line.trim());
-
-          for (const line of lines) {
-            this.logger.debug &&
-              this.logger.debug("Sherpa 服務器輸出", { line });
-            try {
-              const result = JSON.parse(line);
-
-              if (!initResponseReceived) {
-                initResponseReceived = true;
-                if (result.success) {
-                  this.serverReady = true;
-                  this.modelsInitialized = true;
-                  this._clearModelCache();
-                  this.logger.info &&
-                    this.logger.info("Sherpa 服務器啟動成功，模型已初始化");
-                  // 重送使用者自訂符號（啟動 / 後端重啟後都要補回）
-                  if (this.customEmojis && Object.keys(this.customEmojis).length) {
-                    this._sendServerCommand({ action: "set_custom_emojis", emojis: this.customEmojis }).catch(() => {});
-                  }
-                } else {
-                  this.logger.error &&
-                    this.logger.error("Sherpa 服務器初始化失敗", result);
-                }
-                resolve();
-              }
-            } catch (parseError) {
-              this.logger.debug &&
-                this.logger.debug("Sherpa 服務器非 JSON 輸出", { line });
-            }
-          }
-        });
+        this.serverProcess.stdout.on("data", (data) => this._onServerStartupOutput(data, startup));
 
         this.serverProcess.stderr.on("data", (data) => {
           const errorOutput = data.toString();
@@ -283,7 +208,7 @@ class SherpaManager extends SherpaModelFiles {
           this.serverReady = false;
           this.modelsInitialized = false;
 
-          if (!initResponseReceived) {
+          if (!startup.responded) {
             resolve();
           }
         });
@@ -294,7 +219,7 @@ class SherpaManager extends SherpaModelFiles {
           this.serverProcess = null;
           this.serverReady = false;
 
-          if (!initResponseReceived) {
+          if (!startup.responded) {
             resolve();
           }
         });
@@ -303,7 +228,7 @@ class SherpaManager extends SherpaModelFiles {
         // （實測同一台機器冷快取 14 秒＋、熱快取 1.3 秒），放寬到 90 秒；
         // 真的超時由 preInitializeModels 再自動重試一次。
         setTimeout(() => {
-          if (!initResponseReceived) {
+          if (!startup.responded) {
             this.logger.warn &&
               this.logger.warn("Sherpa 服務器啟動超時");
             if (this.serverProcess) {
@@ -316,6 +241,87 @@ class SherpaManager extends SherpaModelFiles {
     } catch (error) {
       this.logger.error && this.logger.error("啟動 Sherpa 服務器異常", error);
     }
+  }
+
+  // 決定後端要怎麼啟動：打包後用 PyInstaller 的 sherpa_server.exe（免 Python），
+  // 開發時退回用 Python 跑 sherpa_server.py。啟動不了就回 null（原因已寫進 log）。
+  async _resolveServerLaunch() {
+    const bundledExe = this.getBundledServerExe();
+    const useBundled = bundledExe && fs.existsSync(bundledExe);
+
+    // 打包的 sherpa_server.exe 自帶 sherpa-onnx，免檢查系統 Python。
+    if (!useBundled) {
+      const status = await this.checkSherpaInstallation();
+      if (!status.installed) {
+        this.logger.warn &&
+          this.logger.warn("Sherpa-ONNX 未安裝，跳過服務器啟動");
+        return null;
+      }
+    }
+
+    const command = useBundled ? bundledExe : await this.findPythonExecutable();
+    const serverPath = useBundled ? bundledExe : this.getSherpaServerPath();
+    const baseArgs = useBundled ? [] : [serverPath];
+
+    this.logger.info &&
+      this.logger.info("Sherpa 服務器配置", {
+        mode: useBundled ? "bundled-exe" : "python-script",
+        command,
+        serverPath,
+        serverExists: fs.existsSync(serverPath),
+      });
+
+    if (!fs.existsSync(serverPath)) {
+      this.logger.error &&
+        this.logger.error("Sherpa 服務器未找到，跳過服務器啟動", {
+          serverPath,
+        });
+      return null;
+    }
+    return { command, baseArgs };
+  }
+
+  // 啟動期間後端印出來的東西：一行一行看，是 JSON 就交給 _onServerStartupResponse
+  _onServerStartupOutput(data, startup) {
+    const lines = data
+      .toString()
+      .split("\n")
+      .filter((line) => line.trim());
+
+    for (const line of lines) {
+      this.logger.debug &&
+        this.logger.debug("Sherpa 服務器輸出", { line });
+      try {
+        this._onServerStartupResponse(JSON.parse(line), startup);
+      } catch (parseError) {
+        this.logger.debug &&
+          this.logger.debug("Sherpa 服務器非 JSON 輸出", { line });
+      }
+    }
+  }
+
+  // 只有第一個回應算數：成功就標記就緒，失敗只記 log；兩種都讓啟動流程結束
+  _onServerStartupResponse(result, startup) {
+    if (startup.responded) return;
+    startup.responded = true;
+
+    if (!result.success) {
+      this.logger.error &&
+        this.logger.error("Sherpa 服務器初始化失敗", result);
+      startup.resolve();
+      return;
+    }
+
+    this.serverReady = true;
+    this.modelsInitialized = true;
+    this._clearModelCache();
+    this.logger.info &&
+      this.logger.info("Sherpa 服務器啟動成功，模型已初始化");
+    // 重送使用者自訂符號（啟動 / 後端重啟後都要補回）
+    if (this.customEmojis && Object.keys(this.customEmojis).length) {
+      this._sendServerCommand({ action: "set_custom_emojis", emojis: this.customEmojis }).catch(() => {});
+    }
+    startup.resolve();
   }
 
   async _sendServerCommand(command) {
