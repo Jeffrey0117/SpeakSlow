@@ -411,7 +411,6 @@ export default function App() {
   }, [streamingMode, stopStreaming, stopRecordingNormal]);
 
   const {
-    processText,
     isProcessing: isTextProcessing,
     error: textProcessingError
   } = useTextProcessing();

@@ -52,9 +52,7 @@ export default defineConfig(({ command }) => ({
         // Vite 8 底層改用 Rolldown，manualChunks 由 advancedChunks 取代
         advancedChunks: {
           groups: [
-            { name: 'vendor', test: /node_modules[\\/](react|react-dom)[\\/]/ },
-            { name: 'ui', test: /node_modules[\\/]@radix-ui[\\/]/ },
-            { name: 'utils', test: /node_modules[\\/](clsx|tailwind-merge)[\\/]/ }
+            { name: 'vendor', test: /node_modules[\\/](react|react-dom)[\\/]/ }
           ]
         }
       }
@@ -69,7 +67,6 @@ export default defineConfig(({ command }) => ({
       '@': path.resolve(__dirname, '.'),
       '@/components': path.resolve(__dirname, 'components'),
       '@/hooks': path.resolve(__dirname, 'hooks'),
-      '@/services': path.resolve(__dirname, 'services'),
       '@/utils': path.resolve(__dirname, 'utils'),
       '@/assets': path.resolve(__dirname, '../assets')
     }
@@ -81,12 +78,7 @@ export default defineConfig(({ command }) => ({
   // CSS配置
   css: {
     devSourcemap: true,
-    postcss: '../postcss.config.js',
-    preprocessorOptions: {
-      scss: {
-        additionalData: `@import "@/styles/variables.scss";`
-      }
-    }
+    postcss: '../postcss.config.js'
   },
   
   // 优化依赖
@@ -94,14 +86,7 @@ export default defineConfig(({ command }) => ({
     include: [
       'react',
       'react-dom',
-      'lucide-react',
-      '@radix-ui/react-dialog',
-      '@radix-ui/react-dropdown-menu',
-      '@radix-ui/react-select',
-      '@radix-ui/react-label',
-      '@radix-ui/react-progress',
-      '@radix-ui/react-slot',
-      '@radix-ui/react-tabs'
+      'lucide-react'
     ],
     exclude: ['electron']
   },
