@@ -7,6 +7,15 @@ const os = require("os");
 const PythonResolver = require("./pythonResolver");
 const { SherpaModelFiles, ASR_MODEL_CONFIG, STREAMING_MODEL_CONFIG } = require("./sherpaModelFiles");
 
+// 熱詞是使用者自己填的人名、專有名詞：日誌只記數量，不記詞本身。
+const summarizeHotwords = (result) => ({
+  success: !!result?.success,
+  enabled: result?.enabled,
+  score: result?.score,
+  count: Array.isArray(result?.words) ? result.words.length : 0,
+  ...(result?.error ? { error: result.error } : {}),
+});
+
 // 模型檔的檢查、下載、解壓在 sherpaModelFiles.js（父類別）；這裡管後端程序與辨識指令。
 class SherpaManager extends SherpaModelFiles {
   constructor(logger = null, options = {}) {
@@ -283,12 +292,19 @@ class SherpaManager extends SherpaModelFiles {
 
   // 啟動期間後端印出來的東西：一行一行看，是 JSON 就交給 _onServerStartupResponse
   _onServerStartupOutput(data, startup) {
+    // 這個監聽器在啟動後不會拆掉，之後流過來的每一行都是指令的回覆——
+    // 也就是使用者講的話（text / raw_text）、選取的文字、熱詞清單。
+    // 啟動已經有結果就什麼都不記：那些內容不該進 app.log。
+    if (startup.responded) return;
+
     const lines = data
       .toString()
       .split("\n")
       .filter((line) => line.trim());
 
     for (const line of lines) {
+      // 同一包資料裡，啟動回覆後面可能緊跟著第一個指令的回覆
+      if (startup.responded) return;
       this.logger.debug &&
         this.logger.debug("Sherpa 服務器輸出", { line });
       try {
@@ -837,7 +853,13 @@ class SherpaManager extends SherpaModelFiles {
       });
 
       this.activeStreamSession = null;
-      this.logger.info && this.logger.info("串流會話已結束:", result);
+      // 只記長度：final_text / raw_text 是使用者講的話，不進日誌
+      this.logger.info &&
+        this.logger.info("串流會話已結束:", {
+          success: !!result?.success,
+          chars: typeof result?.final_text === "string" ? result.final_text.length : 0,
+          duration: result?.duration,
+        });
 
       return result;
     } catch (error) {
@@ -899,7 +921,7 @@ class SherpaManager extends SherpaModelFiles {
 
     try {
       const result = await this._sendServerCommand({ action: "get_hotwords" });
-      this.logger.info && this.logger.info("取得熱詞設定:", result);
+      this.logger.info && this.logger.info("取得熱詞設定:", summarizeHotwords(result));
       return result;
     } catch (error) {
       this.logger.error && this.logger.error("取得熱詞設定失敗:", error);
@@ -936,7 +958,7 @@ class SherpaManager extends SherpaModelFiles {
           words: config.words,
         },
       });
-      this.logger.info && this.logger.info("設定熱詞結果:", result);
+      this.logger.info && this.logger.info("設定熱詞結果:", summarizeHotwords(result));
       return result;
     } catch (error) {
       this.logger.error && this.logger.error("設定熱詞失敗:", error);

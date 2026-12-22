@@ -10,6 +10,7 @@ import sys
 import json
 import os
 import logging
+from logging.handlers import RotatingFileHandler
 import traceback
 import signal
 import tempfile
@@ -53,7 +54,10 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
     handlers=[
-        logging.FileHandler(log_file_path, encoding="utf-8"),
+        # 會輪替：舊版用 FileHandler 永遠不清，檔案只會越長越大
+        RotatingFileHandler(
+            log_file_path, maxBytes=5 * 1024 * 1024, backupCount=1, encoding="utf-8"
+        ),
         logging.StreamHandler(),
     ],
 )
@@ -799,7 +803,7 @@ class SherpaServer:
             try:
                 punctuated = self.punc_model.add_punctuation(text)
                 if punctuated:
-                    logger.debug(f"標點結果: {punctuated}")
+                    logger.debug(f"標點結果: {len(punctuated)} 字")
                     return punctuated
             except Exception as e:
                 logger.warning(f"標點模型處理失敗，使用規則式: {e}")
@@ -1122,7 +1126,7 @@ class SherpaServer:
             result = self.streaming_recognizer.get_result(stream)
 
             # Debug: 看 result 的類型和內容
-            logger.debug(f"[串流] decode_count={decode_count}, result type={type(result)}, result={repr(result)[:200]}")
+            logger.debug(f"[串流] decode_count={decode_count}, result type={type(result)}")
 
             # 處理結果 - result 可能是字串或物件
             if isinstance(result, str):
@@ -1134,7 +1138,8 @@ class SherpaServer:
 
             # Debug log 僅在有文字時記錄
             if partial_text:
-                logger.info(f"[串流] 即時結果: {partial_text}")
+                # 只記長度：辨識出來的字是使用者講的話，不進日誌
+                logger.info(f"[串流] 即時結果: {len(partial_text)} 字")
 
             # 檢查是否檢測到端點（句子結束）
             is_endpoint = self.streaming_recognizer.is_endpoint(stream)
@@ -1143,7 +1148,7 @@ class SherpaServer:
                 if partial_text:
                     punctuated = self._add_punctuation(partial_text)
                     session["text_buffer"] += punctuated
-                    logger.info(f"[串流] 端點檢測，加標點: {punctuated}")
+                    logger.info(f"[串流] 端點檢測，加標點: {len(punctuated)} 字")
                 # 重置 stream 以開始新句子
                 self.streaming_recognizer.reset(stream)
                 partial_text = ""
@@ -1192,7 +1197,7 @@ class SherpaServer:
             final_result = self.streaming_recognizer.get_result(stream)
             remaining_text = final_result.strip() if final_result else ""
 
-            logger.info(f"[stream_end] text_buffer='{session['text_buffer'][:50] if session['text_buffer'] else '(空)'}', remaining='{remaining_text[:50] if remaining_text else '(空)'}'")
+            logger.info(f"[stream_end] text_buffer={len(session['text_buffer'])} 字, remaining={len(remaining_text)} 字")
 
             # 組合最終文字
             if session["text_buffer"]:
@@ -1213,7 +1218,7 @@ class SherpaServer:
                 text_with_punc = session.get("last_partial_text", "").strip()
                 if text_with_punc:
                     # 從繁體轉回簡體再加標點（last_partial_text 已經是繁體）
-                    logger.info(f"[stream_end] 使用 last_partial_text 作為最終結果: {text_with_punc[:30]}")
+                    logger.info(f"[stream_end] 使用 last_partial_text 作為最終結果: {len(text_with_punc)} 字")
 
             # 強制確保有句末標點（方案 A：提升標點覆蓋率）
             if text_with_punc and not text_with_punc.endswith(('。', '？', '！', '，', '；', '：')):
@@ -1222,7 +1227,7 @@ class SherpaServer:
                 # 如果還是沒有，強制加句號
                 if not text_with_punc.endswith(('。', '？', '！', '，', '；', '：')):
                     text_with_punc += '。'
-                logger.info(f"[stream_end] 強制加句末標點: {text_with_punc[-10:]}")
+                logger.info("[stream_end] 強制加句末標點")
 
             # 保存原始文字（用於 debug）
             raw_text = text_with_punc
@@ -1234,7 +1239,7 @@ class SherpaServer:
             # 清理會話
             del self.streaming_sessions[session_id]
 
-            logger.info(f"串流會話結束: {session_id}, 結果: {text_with_punc[:50] if text_with_punc else '(空)'}...")
+            logger.info(f"串流會話結束: {session_id}, 結果: {len(text_with_punc)} 字")
 
             return {
                 "success": True,
@@ -1511,7 +1516,7 @@ class SherpaServer:
                 f"後處理={_total_ms - locals().get('_decode_ms', _total_ms):.0f}ms "
                 f"total={_total_ms:.0f}ms 音訊={duration:.1f}s"
             )
-            logger.info(f"轉錄完成: {text_with_punc[:100]}... (RTF: {rtf:.3f})")
+            logger.info(f"轉錄完成: {len(text_with_punc)} 字 (RTF: {rtf:.3f})")
 
             return {
                 "success": True,
