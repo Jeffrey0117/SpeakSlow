@@ -91,17 +91,34 @@ def _is_cjk(ch):
     return 0x4E00 <= ord(ch) <= 0x9FFF
 
 
+_SPOKEN_DIGITS = "零〇一二三四五六七八九"
+_SPOKEN_DIGIT_RUN = re.compile("[" + _SPOKEN_DIGITS + "]{3,}")
+
+
+def _spoken_number_positions(text):
+    """逐字唸的號碼所在的位置：連續三個以上的中文數字，而且不只一種數字。
+    「三三三個人」只有一種數字，仍當口吃處理。"""
+    positions = set()
+    for m in _SPOKEN_DIGIT_RUN.finditer(text):
+        if len(set(m.group(0))) >= 2:
+            positions.update(range(m.start(), m.end()))
+    return positions
+
+
 def collapse_repeats(text):
     """去除口吃式重複字，但保留有效疊字。
     - XX 在白名單（慢慢、謝謝、看看...）→ 保留 2 個
     - 前或後也是「不同字的疊字」→ 視為 AABB 疊詞（吃吃喝喝、開開心心）→ 保留 2 個
     - 否則視為口吃 → 收成 1 個（吃吃牛肉→吃牛肉、我我→我）
     - 非中文（英文/數字/標點）不動
+    - 逐字唸的號碼（二零二二、零九八八…）不動，留給 arabic_numerals 還原
     """
     if not text:
         return text
+    spoken_number = _spoken_number_positions(text)
     # 先切成連續段 (字, 次數)
     runs = []
+    starts = []
     i, n = 0, len(text)
     while i < n:
         ch = text[i]
@@ -109,11 +126,14 @@ def collapse_repeats(text):
         while j < n and text[j] == ch:
             j += 1
         runs.append((ch, j - i))
+        starts.append(i)
         i = j
 
     out = []
     for k, (ch, run) in enumerate(runs):
-        if run >= 2 and _is_cjk(ch):
+        if starts[k] in spoken_number:
+            out.append(ch * run)     # 逐字唸的號碼（二零二二、零九八八）→ 重複的數字是內容，不是口吃
+        elif run >= 2 and _is_cjk(ch):
             prev_dup = k > 0 and runs[k - 1][1] >= 2 and runs[k - 1][0] != ch and _is_cjk(runs[k - 1][0])
             next_dup = k + 1 < len(runs) and runs[k + 1][1] >= 2 and runs[k + 1][0] != ch and _is_cjk(runs[k + 1][0])
             if (ch + ch) in _VALID_REDUP or prev_dup or next_dup:
