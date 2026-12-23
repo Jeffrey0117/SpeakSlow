@@ -78,3 +78,9 @@ test("後面接十百千萬的不是逐字唸的號碼，口吃照收", { skip }
   assert.strictEqual(hundreds, "二三百个");
   assert.strictEqual(phrase, "其实我想去");
 });
+
+test("接十百千萬的數詞：前面不論多長、怎麼重複，都當口吃收", { skip }, () => {
+  const [longer, phrase] = clean(["五六六六十个人", "一二一二一二十个人"]);
+  assert.strictEqual(longer, "五六十个人");
+  assert.strictEqual(phrase, "一二十个人");
+});

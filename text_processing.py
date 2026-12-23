@@ -92,8 +92,14 @@ def _is_cjk(ch):
 
 
 _SPOKEN_DIGITS = "零〇一二三四五六七八九"
-# 後面緊接十百千萬的是數詞（九九八十一、五六十個人），不是逐字唸的號碼
-_SPOKEN_DIGIT_RUN = re.compile("[" + _SPOKEN_DIGITS + "]{3,}(?![十百千万萬亿億])")
+_SPOKEN_DIGIT_RUN = re.compile("[" + _SPOKEN_DIGITS + "]{3,}")
+_NUMBER_UNITS = "十百千万萬亿億"
+
+
+def _is_numeral_before_unit(text, end):
+    """數字串後面緊接十百千萬 → 是數詞（九九八十一、五六十個人），不是逐字唸的號碼。
+    不寫成正規表示式的否定前瞻：{3,} 會回溯成較短的一段再比一次，把前半段誤判成號碼。"""
+    return end < len(text) and text[end] in _NUMBER_UNITS
 
 
 def _spoken_number_positions(text):
@@ -102,7 +108,7 @@ def _spoken_number_positions(text):
     分不出來的一種：「三三四個人」（口吃）跟 334 長得一樣，這裡當成號碼。"""
     positions = set()
     for m in _SPOKEN_DIGIT_RUN.finditer(text):
-        if len(set(m.group(0))) >= 2:
+        if len(set(m.group(0))) >= 2 and not _is_numeral_before_unit(text, m.end()):
             positions.update(range(m.start(), m.end()))
     return positions
 
@@ -179,11 +185,13 @@ def collapse_phrase_repeats(text):
     import re
     # 1) 任意 2~4 字詞重複 3+ 次 → 1 次
     #    整段都是數字的不算口吃（一二一二一二、八六八六八六是號碼）
-    text = re.sub(
-        r'([一-鿿]{2,4})\1{2,}',
-        lambda m: m.group(0) if all(c in _SPOKEN_DIGITS for c in m.group(0)) else m.group(1),
-        text,
-    )
+    def keep_spoken_number(m):
+        is_number = all(c in _SPOKEN_DIGITS for c in m.group(0))
+        if is_number and not _is_numeral_before_unit(m.string, m.end()):
+            return m.group(0)
+        return m.group(1)
+
+    text = re.sub(r'([一-鿿]{2,4})\1{2,}', keep_spoken_number, text)
     # 2) 發語詞重複 2+ 次 → 1 次
     for w in _FILLER_WORDS:
         text = re.sub(r'(?:' + re.escape(w) + r'){2,}', w, text)
