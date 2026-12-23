@@ -59,3 +59,22 @@ test("口吃還是照樣收：一般字、單一數字重複、兩個字的數�
   assert.strictEqual(twoDigits, "七个人");
   assert.strictEqual(kept, "慢慢来");
 });
+
+test("號碼裡重複的「一組數字」也要留著", { skip }, () => {
+  const [phone, pairs] = clean(["零九八八一二一二一二", "八六八六八六"]);
+  assert.strictEqual(phone, "0988121212");
+  assert.strictEqual(pairs, "868686");
+});
+
+test("後面接十百千萬的不是逐字唸的號碼，口吃照收", { skip }, () => {
+  const [times, sixty, hundreds, phrase] = clean([
+    "九九八十一",
+    "五五六十个人",
+    "二二三百个",
+    "其实其实其实我想去",
+  ]);
+  assert.strictEqual(times, "九八十一");
+  assert.strictEqual(sixty, "五六十个人");
+  assert.strictEqual(hundreds, "二三百个");
+  assert.strictEqual(phrase, "其实我想去");
+});

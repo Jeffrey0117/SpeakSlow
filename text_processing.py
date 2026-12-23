@@ -92,12 +92,14 @@ def _is_cjk(ch):
 
 
 _SPOKEN_DIGITS = "零〇一二三四五六七八九"
-_SPOKEN_DIGIT_RUN = re.compile("[" + _SPOKEN_DIGITS + "]{3,}")
+# 後面緊接十百千萬的是數詞（九九八十一、五六十個人），不是逐字唸的號碼
+_SPOKEN_DIGIT_RUN = re.compile("[" + _SPOKEN_DIGITS + "]{3,}(?![十百千万萬亿億])")
 
 
 def _spoken_number_positions(text):
     """逐字唸的號碼所在的位置：連續三個以上的中文數字，而且不只一種數字。
-    「三三三個人」只有一種數字，仍當口吃處理。"""
+    「三三三個人」只有一種數字，仍當口吃處理。
+    分不出來的一種：「三三四個人」（口吃）跟 334 長得一樣，這裡當成號碼。"""
     positions = set()
     for m in _SPOKEN_DIGIT_RUN.finditer(text):
         if len(set(m.group(0))) >= 2:
@@ -176,7 +178,12 @@ def collapse_phrase_repeats(text):
         return text
     import re
     # 1) 任意 2~4 字詞重複 3+ 次 → 1 次
-    text = re.sub(r'([一-鿿]{2,4})\1{2,}', r'\1', text)
+    #    整段都是數字的不算口吃（一二一二一二、八六八六八六是號碼）
+    text = re.sub(
+        r'([一-鿿]{2,4})\1{2,}',
+        lambda m: m.group(0) if all(c in _SPOKEN_DIGITS for c in m.group(0)) else m.group(1),
+        text,
+    )
     # 2) 發語詞重複 2+ 次 → 1 次
     for w in _FILLER_WORDS:
         text = re.sub(r'(?:' + re.escape(w) + r'){2,}', w, text)
