@@ -471,15 +471,18 @@ async def websocket_stream(websocket: WebSocket):
     async def finish_preview(cancel: bool):
         task = preview["task"]
         preview["task"] = None
-        preview["pending"].clear()
-        if task is None or task.done():
-            return
+        # 不取消的時候要讓預覽把排隊的片段餵完，所以不能先清：
+        # 預覽還在等引擎時就按停，先清掉的話那些片段永遠進不了引擎。
         if cancel:
-            task.cancel()
-        try:
-            await task
-        except (asyncio.CancelledError, Exception):
-            pass
+            preview["pending"].clear()
+        if task is not None and not task.done():
+            if cancel:
+                task.cancel()
+            try:
+                await task
+            except (asyncio.CancelledError, Exception):
+                pass
+        preview["pending"].clear()
 
     try:
         # 檢查串流辨識是否可用
