@@ -5,9 +5,9 @@ SpeakSlow 在 macOS（Apple Silicon / Intel）上可完整執行。以下是指�
 ## 系統需求
 
 - macOS 13+（Ventura 或更新版本）
-- Python 3.10–3.12（[官網下載](https://www.python.org/downloads/) 或 `brew install python@3.11`）
-- Node.js 18+ 與 npm（[官方安裝](https://nodejs.org/) 或 `brew install node`）
-- macOS 打包需要可建立 Python virtual environment 的 Python 3.10–3.12
+- Python 3.11 或 3.12（[官網下載](https://www.python.org/downloads/) 或 `brew install python@3.11`）
+- Node.js 22.13+ 與 npm（[官方安裝](https://nodejs.org/) 或 `brew install node`）
+- macOS 打包需要可建立 Python virtual environment 的 Python 3.11 或 3.12
 - **輔助使用權限**（Accessibility）：讓系統熱鍵（右 Alt）與自動貼上（Cmd+V）正常運作
 
 ## 快速開始（開發模式）
@@ -23,7 +23,7 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 
-# 3. 下載語音模型（約 540MB）
+# 3. 下載語音模型（約 1 GB）
 python download_all_models.py
 
 # 4. Node.js 相依套件
@@ -86,7 +86,7 @@ npm run dist:mac       # build:mac 的別名
 
 **Q: `npm run build:mac` 找不到或無法建立 Python 虛擬環境？**
 
-→ 請確認使用 Python 3.10–3.12，且 Python 安裝包含 `venv` 與 `pip` 模組。建置腳本會沿用現有的 `.venv`，只有在 `.venv/bin/python` 不存在時才建立新的環境。
+→ 請確認使用 Python 3.11 或 3.12，且 Python 安裝包含 `venv` 與 `pip` 模組。建置腳本會沿用現有的 `.venv`，只有在 `.venv/bin/python` 不存在時才建立新的環境。
 
 ## 打包發佈
 

@@ -1,136 +1,85 @@
 # AGENTS.md
 
-此文件为在此代码库中工作的AI助手提供指导。
+給在這個 repo 裡工作的 AI 助手看的指引。使用者看得到的功能說明在 `README.md`。
 
-## 项目管理
+## 這是什麼
 
-- **GitHub Project**: https://github.com/users/yan5xu/projects/2
-- 所有任务、功能开发和Bug跟踪都在项目看板中管理
-- 开发进度和里程碑规划可在项目看板中查看
+聲聲慢（SpeakSlow）：常駐系統匣的 Electron 語音輸入工具。按一下觸發鍵錄音、再按一下停止，
+文字貼到游標處。辨識由 Python 後端用 sherpa-onnx 在本機跑。
+原始專案是 yan5xu/ququ（FunASR），這裡已全面改成 sherpa-onnx；看到 FunASR 字樣的檔案多半是遺跡。
 
-## 非标准构建命令
+## 指令（用 npm，不是 pnpm）
 
-- `pnpm run dev` - 同时运行渲染进程(Vite)和主进程(Electron)
-- `pnpm run dev:renderer` - Vite开发服务器必须从`src/`目录运行(不是根目录)
-- `pnpm run build:renderer` - 任何Electron构建命令之前都必须先执行此命令
-- `pnpm run prepare:python` - 下载并准备嵌入式Python环境(包含所有依赖)
-- `pnpm run prepare:python:info` - 查看嵌入式Python环境信息
-- `pnpm run test:python` - 测试嵌入式Python环境是否正常工作
-- `pnpm run test:python:info` - 显示Python环境测试详细信息
-- `pnpm run clean` - 清理构建文件和Python环境
-- 所有构建命令(`build:mac`, `build:win`, `build:linux`)现在自动执行`prepare:python`
+- `npm run dev`：Vite 開發伺服器（從 `src/` 跑，port 5173）+ Electron。不需要先 build。
+- `npm start`：載入 `src/dist`，要先 `npm run build:renderer`。
+- `npm test`：`node --test test/*.test.js`。
+- `npm run lint` 目前跑不起來：根目錄與 `src/` 都沒有 `eslint.config.*`（只有 `web/` 有）。
+- `npm run dev:restart` / `dev:restart:fast` / `dev:stop`：重建並用原始碼重啟。
+  **Windows 上會用名字關掉正在執行的安裝版 `SpeakSlow.exe` 與 `sherpa_server.exe`**，
+  使用者正在用聽寫時不要跑。
+- `npm run selfcheck`：拿本機真實的 log 與資料庫檢查不變量（Windows 路徑）。
+- `npm run build:backend`：PyInstaller 把 `sherpa_server.py` 打成 `build_pyi/dist/sherpa_server`。
+- `npm run dist:win`：Windows 完整安裝檔（模型 → 後端 → 畫面 → electron-builder）。
+  `build:win` 只檢查模型再跑 electron-builder，後端與畫面要已經建好。
+  「模型」這一步（`scripts/prepare-models.mjs`）只檢查 Zipformer 的檔案在不在。
+- `npm run build:win:lite`：不含模型的輕量版（`electron-builder.lite.json`）。
+- `npm run build:mac`：準備 `.venv` 與模型後打 arm64 dmg。
+- Linux AppImage、macOS x64 只在 CI 打包（`.github/workflows/`）。
 
-## 关键架构模式
+## 架構
 
-### FunASR服务器通信
-- Python服务器(`funasr_server.py`)通过stdin/stdout进行JSON消息通信
-- 音频转录前必须启动服务器(由`funasrManager.js`处理)
-- 音频文件在系统临时目录创建，不在项目目录
-- FunASR模型下载到用户数据目录，不是项目目录
-- 支持模型自动下载和状态监控(`download_models.py`)
-- 模型缺失时提供优雅的错误处理和下载提示
-- 新增模型文件检查机制，避免未下载模型时的初始化错误
+### Python 後端
+- `sherpa_server.py` 透過 stdin/stdout 傳 JSON，由 `src/helpers/sherpaManager.js` 啟動與管理。
+- 開發模式由 `src/helpers/pythonResolver.js` 找 Python：先 `python/bin/python3.11`（舊的嵌入式路徑，
+  現在沒有東西會產生它），再 `.venv`，再系統 Python。
+  安裝版直接執行 PyInstaller 打好的 `resources/sherpa-backend/sherpa_server`，不需要 Python。
+- 文字後處理（簡轉繁、標點規則、去口吃、數字還原、語音符號）在 `text_processing.py`。
+- `power_qos.py`：要求 Windows 不要對辨識程序做省電節流。
+- Python 依賴釘在 `requirements.txt`（sherpa-onnx、numpy、opencc、edge-tts、pyinstaller）。
 
-### IPC架构(非标准)
-- 所有Electron IPC处理器集中在`src/helpers/ipcHandlers.js`
-- F2热键使用自定义双击检测，带发送者跟踪以防止内存泄漏
-- 录音状态通过`hotkeyManager.js`在主进程和渲染进程间同步
-- 新增模型管理IPC接口：`check-model-files`, `download-models`, `get-download-progress`
-- 模型下载进度通过`model-download-progress`事件实时推送
+### 模型
+- 開發模式放在 `poc-sherpa/`，用 `python download_all_models.py` 下載
+  （Paraformer、ct-transformer 標點、Zipformer 串流；Paraformer-small 與 Silero VAD 已在 git 裡）。
+- 完整安裝檔把模型包進 `extraResources`；輕量版第一次開啟時下載到使用者資料目錄。
+- 模型檔的檢查與下載在 `src/helpers/sherpaModelFiles.js`。
 
-### 窗口管理
-- 主窗口和控制面板是独立的BrowserWindow实例
-- 历史窗口加载`src/history.html`(与主应用分离的入口点)
-- 所有窗口使用`preload.js`进行安全API暴露
+### 主行程
+- `main.js` 啟動；管理器與模組在 `src/helpers/`（有 class 也有單純的函式模組）。
+- IPC 處理器分在 `src/helpers/ipc/*.js`（ai、database、dictionary、emoji、hotkeys、system、
+  transcription、window），由 `src/helpers/ipcHandlers.js` 載入。對外 API 經 `preload.js` 暴露。
+- 錄音觸發鍵（右 Alt / 右 Ctrl / F8～F10、Esc 取消、連按兩下）由 `typelessManager.js` 用 uiohook 處理；
+  其他全域快捷鍵由 `hotkeyManager.js` 用 Electron globalShortcut 註冊。
+- 貼上與剪貼簿在 `clipboard.js`、`clipboardSwap.js`、`clipboardConvert.js`。
+- 操作模式（語音指令）在 `commandMode.js`，翻譯 `translate.js`，朗讀 `tts.js`。
+- 更新 `updateManager.js`（只在 Windows 安裝版生效）；選用的統計上傳 `statsReporter.js`、登入 `loginFlow.js`。
 
-### 数据库架构
-- 使用better-sqlite3，自定义架构在`src/helpers/database.js`
-- 转录表同时存储raw_text(FunASR)和processed_text(AI优化)
-- 设置在键值表中JSON序列化存储
+### 畫面
+- Vite 以 `src/` 為根目錄，三個入口：`index.html`（主面板）、`history.html`、`settings.html`。
+- 視窗由 `src/helpers/windowManager.js` 建立；開發模式載入 Vite，否則載入 `src/dist`。
+- 沒有外部狀態庫：React hooks（`src/hooks/`）加 Electron IPC。
+- 介面文字在 `src/i18n/`（zh-TW、zh-CN、en），新增字串三份都要加。
+- Tailwind 4；Electron 專用的 class 有 `.draggable`、`.non-draggable`。
 
-## 项目特定约定
+### 資料
+- better-sqlite3，結構在 `src/helpers/database.js`；轉錄同時存 `raw_text` 與 `processed_text`，
+  設定是 JSON 序列化的鍵值表。
+- 資料分在兩個目錄：資料庫（歷史、字典、設定）在 `environment.js` 的 `getDataDirectory()`
+  （Windows 是 `%APPDATA%\聲聲慢`）；錄音、log、筆記、熱詞、下載的模型在 Electron 的 userData。
+- 錄音是 userData 下的 `audio/rec_*.wav`（當機救回的是 `recovered_*.wav`），啟動時依保留天數清掉舊檔。
+- 安裝版與開發版共用同一份資料。
 
-### 文件组织
-- `src/helpers/`中的文件是管理器类(不是工具函数)
-- `src/hooks/`中的钩子遵循Electron集成的自定义模式
-- Python脚本(`funasr_server.py`, `download_models.py`)在项目根目录，不在src/
-- `scripts/`目录包含构建时脚本：
-  - `prepare-embedded-python.js` - 嵌入式Python环境准备
-  - `test-embedded-python.js` - Python环境测试和验证
-- `python/`目录包含嵌入式Python运行时(构建时生成，在.gitignore中)
+## 約定
 
-### 环境变量
-- `ELECTRON_USER_DATA`由主进程设置，供Python脚本日志使用
-- AI API配置通过应用内设置面板进行配置
-- 开发模式通过`NODE_ENV=development`检测
+- 記 log 用 `src/helpers/logManager.js`，不要 `console.log`；**聽寫內容、熱詞、AI 處理的文字不可以寫進 log**。
+- `ELECTRON_USER_DATA` 由主行程設定，Python 端靠它找 log 與資料位置。
+- 啟動 Python 子程序要帶 `windowsHide: true`。
+- 已知未修：`clipboard.js` 的 `sendMacOSPaste` / `pasteLinux` 讀了 `pasteText` 裡的區域變數 `keepDictation`
+  （`test/no-undefined-names.test.js` 的 KNOWN 清單），macOS / Linux 貼上後的剪貼簿還原因此不會執行。
+- 環境變數只有 `DEEPSEEK_API_KEY`（AI 備援金鑰）與 `SHERPA_PROVIDER`（cpu / cuda）會影響桌面程式。
 
-### CSS架构
-- 使用Tailwind 4.x，带中文字体优化
-- 自定义CSS类：`.chinese-content`、`.chinese-title`、`.status-text`
-- 硬编码WCAG 2.1兼容的对比度比例在CSS变量中
-- Electron特定类：`.draggable`、`.non-draggable`
+## 其他目錄
 
-### 音频处理
-- 音频以WAV格式在临时文件中处理
-- FunASR处理VAD(语音活动检测)和标点恢复
-- AI文本处理在FunASR转录完成后进行
-
-### 日志管理
-- 必须使用`src/helpers/logManager.js`而非console.log
-- 应用日志和FunASR日志分别存储在用户数据目录
-- 提供`logFunASR()`方法专门记录FunASR相关日志
-- 日志以JSON格式存储，支持结构化查询
-- 嵌入式Python环境通过`ELECTRON_USER_DATA`环境变量获取日志路径
-
-## 关键注意事项
-
-### 路径解析
-- Vite配置使用`src/`作为基础目录，影响所有相对导入
-- 生产构建引用`app.asar.unpacked`中的Python脚本和嵌入式Python环境
-- 资源路径从src目录使用`../assets`
-- 嵌入式Python环境路径：
-  - 开发模式：`项目根目录/python/bin/python3.11`
-  - 生产模式：`process.resourcesPath/app.asar.unpacked/python/bin/python3.11`
-
-### Python集成
-- 使用完全隔离的嵌入式Python环境(Python 3.11.6)
-- 嵌入式环境包含所有必需依赖：numpy<2, torch==2.0.1, torchaudio==2.0.2, librosa>=0.11.0, funasr>=1.2.7
-- FunASR安装需要特定模型版本(v2.0.4)
-- Python进程生成使用`windowsHide: true`选项
-- 完全隔离的环境变量设置：PYTHONHOME, PYTHONPATH, PYTHONDONTWRITEBYTECODE
-- 清除系统Python环境变量干扰：PYTHONUSERBASE, PYTHONSTARTUP, VIRTUAL_ENV
-- macOS代码签名权限配置支持Python扩展和JIT编译(`entitlements.mac.plist`)
-
-### 状态管理
-- 无外部状态库 - 使用React hooks配合Electron IPC
-- 录音状态必须在进程间手动同步
-- 窗口可见性状态影响热键注册
-
-### 开发vs生产环境
-- 开发模式有2秒延迟等待Vite启动
-- 生产模式使用嵌入式Python环境，无需系统Python依赖
-- 日志文件位置在开发和生产构建中不同
-- 构建流程自动准备嵌入式Python环境和模型文件
-- 构建产物包含完整的Python运行时(约1GB+)
-
-## 新增功能架构
-
-### 嵌入式Python环境
-- 基于python-build-standalone项目的独立Python运行时
-- 支持macOS ARM64和x86_64架构自动检测
-- 包含完整的科学计算栈：numpy, torch, librosa等
-- 构建时自动下载、安装和验证所有依赖
-- 生产环境完全独立，不依赖系统Python
-
-### 模型管理系统
-- 三个核心模型：ASR(语音识别)、VAD(语音活动检测)、PUNC(标点恢复)
-- 模型文件检查机制，支持大小和完整性验证
-- 并行下载所有模型，支持实时进度显示
-- 模型缺失时的优雅降级和用户提示
-- 模型状态指示器组件提供可视化反馈
-
-### 构建系统增强
-- macOS代码签名和公证支持
-- 嵌入式Python环境自动打包
-- 构建前自动准备Python环境和依赖验证
-- 支持清理命令移除Python环境和构建缓存
+- `sherpa_web_server.py`、`web_security.py`、`requirements-web.txt`：選用的 FastAPI 辨識伺服器，與桌面程式獨立。
+- `web/`：官方網站原始碼（Vite + React + TypeScript，GitHub Pages）。`website/` 是更早的靜態版。
+- `docker/`、`docker-compose*.yml`：Web 伺服器的容器設定。
+- `docs/`：規格與研究筆記；`docs/MACOS_SETUP.md` 是 macOS 開發與打包步驟。
