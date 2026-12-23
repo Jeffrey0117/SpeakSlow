@@ -21,7 +21,14 @@
 - `npm run build:backend`：PyInstaller 把 `sherpa_server.py` 打成 `build_pyi/dist/sherpa_server`。
 - `npm run dist:win`：Windows 完整安裝檔（模型 → 後端 → 畫面 → electron-builder）。
   `build:win` 只檢查模型再跑 electron-builder，後端與畫面要已經建好。
-  「模型」這一步（`scripts/prepare-models.mjs`）只檢查 Zipformer 的檔案在不在。
+  「模型」這一步（`scripts/prepare-models.mjs`）檢查每個要包進去的模型檔在不在、大小像不像樣，缺了才下載。
+  產物在 `dist/SpeakSlow-Setup.exe`（約 1.0 GB，打一次十分鐘上下，很吃電腦，不要同時打兩個）。
+- 打包前的守門在 `scripts/packaging-checks.cjs`（electron-builder 的 `beforePack`）：缺後端 exe、後端比 `.py` 舊、
+  缺畫面、缺模型都會停下來，不會打出不能用的安裝檔。模型檔清單也在這裡，
+  要跟 `package.json` 的 `extraResources` filter 一起改（`test/packaging-config.test.js` 會對）。
+- 安裝檔收什麼由 `package.json` 的 `build.files` 決定，`electron-builder.lite.json` 要保持一致（同一支測試會對）。
+  只給畫面用的套件放 `devDependencies`（Vite 已經打進 `src/dist`），放在 `dependencies` 會整包進安裝檔。
+- 本機打包需要專案裡的 `.venv`（Python 3.10～3.12，`pip install -r requirements.txt`）；系統 Python 的套件版本不一定對。
 - `npm run build:win:lite`：不含模型的輕量版（`electron-builder.lite.json`）。
 - `npm run build:mac`：準備 `.venv` 與模型後打 arm64 dmg。
 - Linux AppImage、macOS x64 只在 CI 打包（`.github/workflows/`）。

@@ -28,31 +28,38 @@ MAX_ARCHIVE_BYTES = 768 * 1024 * 1024
 
 BASE = "https://github.com/k2-fsa/sherpa-onnx/releases/download"
 
-# (顯示名稱, 下載 URL, 解壓後資料夾, 用來判斷是否已下載的關鍵檔)
+# (顯示名稱, 下載 URL, 解壓後資料夾, 執行時會讀的檔：全部都在才算已下載)
+# 檔名與 scripts/packaging-checks.cjs 的 REQUIRED_MODEL_FILES 是同一份清單（test/packaging-config.test.js 會對）。
 MODELS = [
     (
         "離線辨識 Paraformer",
         f"{BASE}/asr-models/sherpa-onnx-paraformer-zh-2023-09-14.tar.bz2",
         "sherpa-onnx-paraformer-zh-2023-09-14",
-        "model.int8.onnx",
+        ("model.int8.onnx", "tokens.txt"),
     ),
     (
         "快速辨識 Paraformer-small",
         f"{BASE}/asr-models/sherpa-onnx-paraformer-zh-small-2024-03-09.tar.bz2",
         "sherpa-onnx-paraformer-zh-small-2024-03-09",
-        "model.int8.onnx",
+        ("model.int8.onnx", "tokens.txt"),
     ),
     (
         "標點 ct-transformer",
         f"{BASE}/punctuation-models/sherpa-onnx-punct-ct-transformer-zh-en-vocab272727-2024-04-12.tar.bz2",
         "sherpa-onnx-punct-ct-transformer-zh-en-vocab272727-2024-04-12",
-        "model.onnx",
+        ("model.onnx",),
     ),
     (
         "串流辨識 Zipformer",
         f"{BASE}/asr-models/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20.tar.bz2",
         "sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20",
-        "encoder-epoch-99-avg-1.onnx",
+        (
+            "encoder-epoch-99-avg-1.onnx",
+            "decoder-epoch-99-avg-1.onnx",
+            "joiner-epoch-99-avg-1.onnx",
+            "tokens.txt",
+            "bpe.vocab",
+        ),
     ),
 ]
 
@@ -98,12 +105,16 @@ def _validate_archive_members(tar, extraction_dir, max_members, max_bytes):
         raise ValueError("Archive is empty")
     return members
 
-def download_model(name, url, folder, key_file):
-    target_dir = os.path.join(POC_DIR, folder)
-    key_path = os.path.join(target_dir, key_file)
+def has_all_files(target_dir, required_files):
+    """只看一個代表檔會把「模型檔在、tokens 不見」的資料夾當成已下載，之後永遠修不好。"""
+    return all(os.path.exists(os.path.join(target_dir, name)) for name in required_files)
 
-    if os.path.exists(key_path):
-        print(f"[跳過] {name}：已存在 ({key_file})")
+
+def download_model(name, url, folder, required_files):
+    target_dir = os.path.join(POC_DIR, folder)
+
+    if has_all_files(target_dir, required_files):
+        print(f"[跳過] {name}：已存在 ({', '.join(required_files)})")
         return True
 
     os.makedirs(POC_DIR, exist_ok=True)
@@ -143,10 +154,10 @@ def download_model(name, url, folder, key_file):
         except OSError:
             pass
 
-    if os.path.exists(key_path):
+    if has_all_files(target_dir, required_files):
         print(f"  ✅ 完成: {folder}")
         return True
-    print(f"  ❌ 解壓後仍找不到關鍵檔: {key_path}")
+    print(f"  ❌ 解壓後仍缺必要的檔: {target_dir} ({', '.join(required_files)})")
     return False
 
 
@@ -170,8 +181,8 @@ def download_file(name, url, dest_name):
 def main():
     print("=== ququ 模型下載工具 ===\n")
     ok = True
-    for name, url, folder, key_file in MODELS:
-        if not download_model(name, url, folder, key_file):
+    for name, url, folder, required_files in MODELS:
+        if not download_model(name, url, folder, required_files):
             ok = False
         print()
     # VAD 是單一 onnx 檔（防幻聽閘門 + 長音訊/字幕切段都靠它，必備）

@@ -9,7 +9,7 @@
     "dev": "concurrently -k -r \"npm:dev:renderer\" \"npm:dev:main\"",
     "dev:main": "cross-env NODE_ENV=development electronmon .",
     "dev:renderer": "cd src && vite",
-    "build": "npm run prepare:models && cd src && vite build && cd .. && electron-builder",
+    "build": "npm run prepare:models && cd src && vite build && cd .. && electron-builder --publish never",
     "build:renderer": "cd src && vite build",
     "dev:restart": "node scripts/dev-restart.mjs",
     "dev:restart:fast": "node scripts/dev-restart.mjs --no-build",
@@ -19,8 +19,8 @@
     "prepare:python:mac": "if [ ! -x .venv/bin/python ]; then python3 -c 'import sys; assert (3, 10) <= sys.version_info[:2] <= (3, 12)' || { echo 'Python 3.10-3.12 is required to create the macOS build environment.' >&2; exit 1; }; python3 -m venv .venv; fi && if ! ./.venv/bin/python -c 'import sys, pip; assert (3, 10) <= sys.version_info[:2] <= (3, 12)' >/dev/null 2>&1; then echo 'Existing .venv is not Python 3.10-3.12 with pip; remove it manually and rerun.' >&2; exit 1; fi && ./.venv/bin/python -m pip install --upgrade pip && ./.venv/bin/python -m pip install -r requirements.txt && ./.venv/bin/python download_all_models.py",
     "build:backend": "node scripts/build-backend.mjs",
     "build:backend:mac": "npm run build:backend",
-    "build:win": "npm run prepare:models && electron-builder --win",
-    "dist:win": "npm run prepare:models && npm run build:backend && npm run build:renderer && electron-builder --win",
+    "build:win": "npm run prepare:models && electron-builder --win --publish never",
+    "dist:win": "npm run prepare:models && npm run build:backend && npm run build:renderer && electron-builder --win --publish never",
     "build:win:lite": "npm run build:backend && npm run build:renderer && electron-builder --win --config electron-builder.lite.json --publish never",
     "build:mac": "npm run prepare:python:mac && npm run build:backend:mac && npm run build:renderer && electron-builder --mac --arm64 --publish never",
     "dist:mac": "npm run build:mac",
@@ -73,9 +73,14 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.1",
+    "lucide-react": "^1.95.0",
+    "next-themes": "^0.4.6",
     "node-gyp": "^13.2.0",
     "postcss": "^8.5.32",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "rolldown": "1.5.1",
+    "sonner": "^2.0.8",
     "tailwindcss": "^4.3.5",
     "vite": "^8.3.5"
   },
@@ -83,13 +88,8 @@
     "better-sqlite3": "^13.2.0",
     "dotenv": "^18.0.10",
     "electron-updater": "^6.8.11",
-    "lucide-react": "^1.95.0",
-    "next-themes": "^0.4.6",
     "opencc-js": "^1.4.2",
     "osascript": "^1.0.7",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "sonner": "^2.0.8",
     "uiohook-napi": "^1.5.5"
   },
   "overrides": {
@@ -107,6 +107,7 @@
     "directories": {
       "output": "dist"
     },
+    "beforePack": "./scripts/packaging-checks.cjs",
     "files": [
       "main.js",
       "preload.js",
@@ -116,10 +117,17 @@
       "node_modules/**/*",
       "src/dist/**/*",
       "src/helpers/**/*",
-      "src/utils/**/*",
-      "assets/**/*",
+      "assets/icon.ico",
+      "assets/icon.png",
       "!node_modules/.cache/**/*",
-      "!src/node_modules/**/*"
+      "!src/node_modules/**/*",
+      "!**/*.map",
+      "!node_modules/better-sqlite3/{deps,src,build}/**",
+      "!node_modules/uiohook-napi/{libuiohook,src}/**",
+      "!node_modules/opencc-js/dist/{esm,esm-lib}/**",
+      "!node_modules/opencc-js/dist/umd/{cn2t,t2cn}.js",
+      "!node_modules/js-yaml/dist/**",
+      "!node_modules/node-addon-api/**"
     ],
     "asarUnpack": [
       "sherpa_server.py",
@@ -133,15 +141,27 @@
       },
       {
         "from": "poc-sherpa/sherpa-onnx-paraformer-zh-2023-09-14",
-        "to": "sherpa-backend/poc-sherpa/sherpa-onnx-paraformer-zh-2023-09-14"
+        "to": "sherpa-backend/poc-sherpa/sherpa-onnx-paraformer-zh-2023-09-14",
+        "filter": [
+          "model.int8.onnx",
+          "tokens.txt"
+        ]
       },
       {
         "from": "poc-sherpa/sherpa-onnx-paraformer-zh-small-2024-03-09",
-        "to": "sherpa-backend/poc-sherpa/sherpa-onnx-paraformer-zh-small-2024-03-09"
+        "to": "sherpa-backend/poc-sherpa/sherpa-onnx-paraformer-zh-small-2024-03-09",
+        "filter": [
+          "model.int8.onnx",
+          "tokens.txt"
+        ]
       },
       {
         "from": "poc-sherpa/sherpa-onnx-punct-ct-transformer-zh-en-vocab272727-2024-04-12",
-        "to": "sherpa-backend/poc-sherpa/sherpa-onnx-punct-ct-transformer-zh-en-vocab272727-2024-04-12"
+        "to": "sherpa-backend/poc-sherpa/sherpa-onnx-punct-ct-transformer-zh-en-vocab272727-2024-04-12",
+        "filter": [
+          "model.onnx",
+          "tokens.json"
+        ]
       },
       {
         "from": "poc-sherpa/silero_vad.onnx",
@@ -149,13 +169,26 @@
       },
       {
         "from": "poc-sherpa/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20",
-        "to": "sherpa-backend/poc-sherpa/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20"
+        "to": "sherpa-backend/poc-sherpa/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20",
+        "filter": [
+          "encoder-epoch-99-avg-1.onnx",
+          "decoder-epoch-99-avg-1.onnx",
+          "joiner-epoch-99-avg-1.onnx",
+          "tokens.txt",
+          "bpe.vocab",
+          "bpe.model"
+        ]
       }
     ],
     "win": {
       "icon": "assets/icon.ico",
       "target": [
         "nsis"
+      ],
+      "electronLanguages": [
+        "en-US",
+        "zh-CN",
+        "zh-TW"
       ]
     },
     "nsis": {

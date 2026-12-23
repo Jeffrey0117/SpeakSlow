@@ -39,7 +39,8 @@ export default defineConfig(({ command }) => ({
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
-    sourcemap: process.env.NODE_ENV === 'development',
+    // 開發時走 vite dev server，不經過 build；build 出來的一律是要進安裝檔的，所以不產生原始碼地圖
+    sourcemap: false,
     minify: true, // Vite 8 預設 Oxc minifier（esbuild 已移除）
     target: 'chrome120', // Electron使用的Chrome版本
     rollupOptions: {

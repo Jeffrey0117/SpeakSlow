@@ -5,6 +5,7 @@
   "directories": {
     "output": "dist"
   },
+  "beforePack": "./scripts/packaging-checks.cjs",
   "files": [
     "main.js",
     "preload.js",
@@ -14,10 +15,17 @@
     "node_modules/**/*",
     "src/dist/**/*",
     "src/helpers/**/*",
-    "src/utils/**/*",
-    "assets/**/*",
+    "assets/icon.ico",
+    "assets/icon.png",
     "!node_modules/.cache/**/*",
-    "!src/node_modules/**/*"
+    "!src/node_modules/**/*",
+    "!**/*.map",
+    "!node_modules/better-sqlite3/{deps,src,build}/**",
+    "!node_modules/uiohook-napi/{libuiohook,src}/**",
+    "!node_modules/opencc-js/dist/{esm,esm-lib}/**",
+    "!node_modules/opencc-js/dist/umd/{cn2t,t2cn}.js",
+    "!node_modules/js-yaml/dist/**",
+    "!node_modules/node-addon-api/**"
   ],
   "asarUnpack": [
     "sherpa_server.py",
@@ -34,6 +42,11 @@
     "icon": "assets/icon.ico",
     "target": [
       "nsis"
+    ],
+    "electronLanguages": [
+      "en-US",
+      "zh-CN",
+      "zh-TW"
     ]
   },
   "nsis": {
