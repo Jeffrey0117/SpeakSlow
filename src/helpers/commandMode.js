@@ -1,5 +1,5 @@
 const { app } = require("electron");
-// ⚠ 不直接用 electron 的 clipboard：Electron 45 改成非同步 API，少了 await
+// ⚠ 不直接用 electron 的 clipboard：Electron 44 起改成非同步 API，少了 await
 // 讀到的是 Promise，`selection.trim()` 會直接丟 TypeError。見 clipboardText.js。
 const clipboardText = require("./clipboardText");
 const fs = require("fs");

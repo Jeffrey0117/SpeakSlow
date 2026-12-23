@@ -160,7 +160,7 @@ function checkStutter(rows) {
   pass(name, `${checked} 筆都正常`);
 }
 
-/** 3) 每次貼上都要有明確的剪貼簿處置。來源：Electron 45 改非同步，還原整段靜默不執行 */
+/** 3) 每次貼上都要有明確的剪貼簿處置。來源：Electron 44 起改非同步，還原整段靜默不執行 */
 function checkClipboardAccounting(fullLog) {
   const name = "每次貼上都有明確的剪貼簿處置";
   const DISPOSE = ["已還原使用者原本的剪貼簿", "聽寫文字留在剪貼簿", "剪貼簿還原多次失敗"];
@@ -176,7 +176,7 @@ function checkClipboardAccounting(fullLog) {
   if (orphan.length > recent.length * 0.2) {
     const when = new Date(orphan[orphan.length - 1]).toISOString().slice(11, 19);
     return fail(name, `最近 ${recent.length} 次貼上裡，${orphan.length} 次之後沒有任何剪貼簿處置紀錄（最後一次 ${when}）`,
-      "Electron 45 把剪貼簿 API 改成非同步，舊的同步寫法會讓整段靜默跳過（曾經 122 次貼上 / 0 次還原）");
+      "Electron 44 起把剪貼簿 API 改成非同步，舊的同步寫法會讓整段靜默跳過（曾經 122 次貼上 / 0 次還原）");
   }
   pass(name, `最近 ${recent.length} 次貼上，${recent.length - orphan.length} 次有處置紀錄`);
 }
