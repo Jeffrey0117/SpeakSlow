@@ -23,6 +23,8 @@
 
 ![主面板](shots/01-panel.png)
 
+在終端機裡也一樣。傳統的 cmd、PowerShell 視窗不接受貼上，它會改成一個字一個字打進去（這是 Windows 上的行為）。
+
 第一次打開會有四步的教學，照著按一次就會了。
 
 ![新手教學第一步](shots/02-onboarding.png)
@@ -67,6 +69,7 @@
 
 - **它是中文的工具。** 中文裡夾幾個英文單字可以，整段講英文不是它的強項。
 - **Windows 上最完整。** macOS 和 Linux 能用，但自動更新、貼完還原剪貼簿只有 Windows 有。macOS 版沒有簽章，第一次要自己下一行指令放行；Linux 要裝 `xdotool`，Wayland 不行。
+- **貼完之後，剪貼簿裡是你剛講的那段話。** 你剛複製的程式碼會被蓋掉。Windows 可以在設定改成貼完還原，或連按兩下觸發鍵切回來；macOS 和 Linux 目前不會還原。
 - **它不小。** Windows 完整安裝檔約 1.2 GB，大部分是模型。有 190 MB 的輕量版，第一次開啟再下載模型。
 - **辨識在你的電腦上跑，但不是完全不連網。** 你用翻譯、念出來、AI 潤稿的時候，那段文字會送到對應的服務；Windows 安裝版會連 GitHub 檢查更新。這些都列在 README 的「隱私」那一節，用之前看一眼。
 
@@ -83,6 +86,7 @@
 | 文中的說法 | 來源 |
 |---|---|
 | 按一下開始、再按一下貼上、Esc 取消 | `src/helpers/typelessManager.js`；新手教學畫面 `shots/02-onboarding.png` |
+| 終端機逐字輸入 | `src/helpers/clipboard.js:120-140`（讀碼，這次沒有實機按） |
 | 整理前後的五個例子 | 2026-12-23 直接呼叫 `text_processing.clean_transcript` 的實際輸出（辨識原文是簡體，表中為了好讀寫成繁體）。「二零二二年」那一列是同一天修好的，見 `test/digit-stutter.test.js` |
 | 十秒半那段實測 | 2026-12-23 另外啟動一個 `sherpa_server.py`，用標準模型辨識一段 Windows 內建語音（Hanhan）合成的音檔。**是合成語音，不是真人**；真人講話的結果會不一樣 |
 | 節省時間的算法 | `src/components/HistoryView.jsx:81` |
